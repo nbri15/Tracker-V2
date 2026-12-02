@@ -112,7 +112,13 @@ def setup():
     return render_template('assessment_setup.html', setting=current, academic_year=academic_year, selected_year=selected_year, years=AcademicYear.query.order_by(AcademicYear.name.desc()).all(), group=group, subject=subject, term=term, subjects=CORE_SUBJECTS, terms=TERMS, at_boundary=raw_boundary(current, current.below_are_threshold_percent) if current.combined_max and current.combined_max > 0 else None, gds_boundary=raw_boundary(current, current.exceeding_threshold_percent) if current.combined_max and current.combined_max > 0 else None, history=assessment_history(school_id))
 
 
-TEACHER_EDITABLE_FIELDS = {'paper_1_max', 'paper_2_max', 'combined_max'}
+TEACHER_EDITABLE_FIELDS = {'paper_1_max', 'paper_2_max', 'combined_max', 'below_are_threshold_percent', 'on_track_threshold_percent', 'exceeding_threshold_percent'}
+
+
+def _percent_from_form(name, fallback):
+    """A percentage typed on the form, or the current one if the box was not sent."""
+    raw = (request.form.get(name) or '').strip()
+    return float(raw) if raw else fallback
 
 
 def teacher_scope():
@@ -135,7 +141,7 @@ def teacher_scope():
 @login_required
 @teacher_required
 def teacher_setup():
-    """Teachers can change the maximum marks for their own year group, with the usual preview first."""
+    """Teachers can change the maximum marks and pass percentages for their own year group, with the usual preview first."""
     scope = teacher_scope()
     if scope is None:
         flash('No active class is assigned to your account yet.', 'warning')
@@ -149,20 +155,25 @@ def teacher_setup():
         abort(400)
     if request.method == 'POST':
         try:
+            current_values = configuration_values(current)
+            pass_percent = _percent_from_form('below_are_threshold_percent', current_values['below_are_threshold_percent'])
             proposed = validate_setting_payload({
-                **configuration_values(current),
+                **current_values,
                 'paper_1_max': int(request.form.get('paper_1_max', '')),
                 'paper_2_max': int(request.form.get('paper_2_max', '')),
                 'combined_max': None,
+                'below_are_threshold_percent': pass_percent,
+                'on_track_threshold_percent': pass_percent,  # one Expected Standard boundary, as in Assessment Setup
+                'exceeding_threshold_percent': _percent_from_form('exceeding_threshold_percent', current_values['exceeding_threshold_percent']),
             })
-            if all(proposed[key] == configuration_values(current)[key] for key in TEACHER_EDITABLE_FIELDS):
-                raise AssessmentValidationError('Those are already the maximum marks. Change a maximum to continue.')
+            if all(proposed[key] == current_values[key] for key in TEACHER_EDITABLE_FIELDS):
+                raise AssessmentValidationError('Nothing has changed. Change a maximum mark or a percentage to continue.')
             report = setup_impact(school_id, academic_year, group, subject, term, proposed)
             payload = {'school_id': school_id, 'academic_year': academic_year, 'year_group': group, 'subject': subject, 'term': term,
                        'proposed': proposed, 'current': configuration_values(current), 'teacher_request': True, 'class_id': school_class.id}
             return stage('setup', payload, report)
         except (ValueError, AssessmentValidationError) as exc:
-            flash(f'Maximum marks could not be reviewed: {exc}', 'danger')
+            flash(f'The change could not be reviewed: {exc}', 'danger')
     return render_template('teacher/assessment_setup.html', setting=current, school_class=school_class, academic_year=academic_year,
                            group=group, subject=subject, term=term, subjects=sorted(CORE_SUBJECTS), terms=TERMS)
 
