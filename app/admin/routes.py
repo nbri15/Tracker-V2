@@ -770,6 +770,7 @@ def classes():
                 if hasattr(school_class, 'is_archived'):
                     school_class.is_archived = False
                 db.session.add(school_class)
+                log_audit_event('class_restored', 'class', school_class.id, school_id=school_class.school_id, details=f'name={school_class.name}')
                 flash(f'Restored class {school_class.name}.', 'success')
             elif action == 'delete_class':
                 school_class = demo_filter_classes(SchoolClass.query).filter_by(
@@ -781,10 +782,14 @@ def classes():
                     current_app.logger.info('Class action: delete_blocked class_id=%s school_id=%s linked=%s', school_class.id, school_class.school_id, linked_counts)
                     raise ValueError('This class has pupils or linked data. Archive it instead.')
                 class_name = school_class.name
+                log_audit_event('class_deleted', 'class', school_class.id, school_id=school_class.school_id, details=f'name={class_name}')
                 db.session.delete(school_class)
                 current_app.logger.info('Class action: hard_deleted class_id=%s school_id=%s', school_class.id, school_class.school_id)
                 flash(f'Deleted empty class {class_name}.', 'success')
             db.session.commit()
+            # Keep the archived list open when the action came from it.
+            if request.form.get('show_archived') == '1':
+                return redirect(url_for('admin.classes', show_archived=1))
             return redirect(url_for('admin.classes'))
         except ValueError as exc:
             db.session.rollback()
