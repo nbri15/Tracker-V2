@@ -41,18 +41,20 @@
   <form method="post">
     <input type="hidden" name="academic_year" value="{{ academic_year }}">
     <input type="hidden" name="half_term" value="{{ selected_half_term }}">
-    <div class="px-3 py-3 text-end"><button class="btn btn-success btn-sm touch-button">Quick save Foundation judgements</button></div>
+    <div class="px-3 pt-3 d-flex flex-wrap justify-content-between align-items-center gap-2"><p class="small text-muted mb-0" id="foundation-default-note">Every box starts at <strong>{{ default_judgement }}</strong>, so you only need to change the pupils who are not. Grey italic boxes are not counted until you press Quick save.</p><button class="btn btn-success btn-sm touch-button">Quick save Foundation judgements</button></div>
     <div class="table-responsive spreadsheet-wrap tracker-scroll"><table class="table table-sm table-hover align-middle mb-0 spreadsheet-table foundation-table"><thead class="table-light sticky-top"><tr><th class="sticky-col foundation-name-col">Pupil</th>{% for subject_key, subject_label in subjects %}<th class="foundation-subject-col">{{ subject_label }}</th>{% endfor %}</tr></thead><tbody>
       {% for row in rows %}
         <tr>
           <td class="sticky-col foundation-name-col"><div class="fw-semibold">{{ row.pupil.full_name }}</div><div class="small text-muted">{{ row.pupil.gender }}{% if row.pupil.pupil_premium %} · PP{% endif %}{% if row.pupil.laps %} · LAPS{% endif %}{% if row.pupil.service_child %} · Service{% endif %}</div></td>
           {% for subject_key, _subject_label in subjects %}
             {% set judgement = row.judgements[subject_key] %}
+            {% set is_default = not row.saved[subject_key] %}
+            {% set shown = default_judgement if is_default else judgement %}
             <td class="{{ judgement_themes.get(judgement, '') }}">
-              <select name="judgement_{{ row.pupil.id }}_{{ subject_key }}" class="form-select form-select-sm js-ghost-select{% if not judgement and row.ghost_judgements[subject_key] %} has-ghost-value{% endif %}" {% if not judgement and row.ghost_judgements[subject_key] %}title="Previous term value — not counted until saved"{% endif %} data-ghost-label="{{ row.ghost_judgements[subject_key] }}">
-                {% if not judgement and row.ghost_judgements[subject_key] %}<option value="" selected disabled>Previous: {{ row.ghost_judgements[subject_key] }}</option>{% endif %}
-                {% for value, label in judgement_choices %}<option value="{{ value }}" {% if value == judgement and not (not judgement and row.ghost_judgements[subject_key] and value == '') %}selected{% endif %}>{{ label }}</option>{% endfor %}
+              <select name="judgement_{{ row.pupil.id }}_{{ subject_key }}" class="form-select form-select-sm js-default-select{% if is_default %} is-default-value{% endif %}" {% if is_default %}title="Starts at {{ default_judgement }}. Not counted until you press Quick save."{% endif %}>
+                {% for value, label in judgement_choices %}<option value="{{ value }}" {% if value == shown %}selected{% endif %}>{{ label }}</option>{% endfor %}
               </select>
+              {% if is_default and row.ghost_judgements[subject_key] %}<div class="small text-muted foundation-last-hint">Last: {{ row.ghost_judgements[subject_key] }}</div>{% endif %}
             </td>
           {% endfor %}
         </tr>

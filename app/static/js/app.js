@@ -90,6 +90,13 @@ document.addEventListener('DOMContentLoaded', () => {
     updateGapTotals();
   });
 
+  document.querySelectorAll('.js-default-select').forEach((select) => {
+    select.addEventListener('change', () => {
+      select.classList.remove('is-default-value');
+      select.removeAttribute('title');
+    });
+  });
+
   document.querySelectorAll('.js-ghost-select').forEach((select) => {
     const ghostLabel = select.dataset.ghostLabel || '';
 
