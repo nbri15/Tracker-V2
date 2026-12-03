@@ -343,9 +343,10 @@ def _parse_sats_value(field: str, value_raw, settings) -> tuple[object, str | No
 def _scaled_band(score: int | None) -> str:
     if score is None:
         return ''
+    # Red 99 and below, yellow 100 to 109, green 110 and above (the expected standard).
     if score <= 99:
         return 'scaled-low'
-    if score <= 110:
+    if score <= 109:
         return 'scaled-at'
     return 'scaled-high'
 
