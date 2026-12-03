@@ -89,6 +89,39 @@ def parse_question_columns(form, template: GapTemplate) -> list[GapQuestion]:
     return questions
 
 
+def add_gap_question(template: GapTemplate, *, paper: str, label: str, topic: str, max_score: str, school_id: int | None) -> GapQuestion:
+    """Add one question to the end of a paper. Existing questions and marks are never touched.
+
+    Used by teachers on their own GAP page. The template must belong to the same school.
+    """
+    if school_id is None or template.school_id != school_id:
+        raise AssessmentValidationError('That GAP template does not belong to your school.')
+    label, topic, max_score = (label or '').strip(), (topic or '').strip(), (max_score or '').strip()
+    if paper not in {'paper_1', 'paper_2'}:
+        raise AssessmentValidationError('Choose Paper 1 or Paper 2.')
+    if not label or len(label) > 20:
+        raise AssessmentValidationError('Enter a question number or name (up to 20 characters).')
+    if len(topic) > 120:
+        raise AssessmentValidationError('The topic must be 120 characters or fewer.')
+    try:
+        maximum = int(max_score)
+    except (ValueError, TypeError) as exc:
+        raise AssessmentValidationError('Marks available must be a whole number.') from exc
+    if maximum < 0 or maximum > 100:
+        raise AssessmentValidationError('Marks available must be between 0 and 100.')
+    existing = list(template.questions)
+    if any(q.paper_key == paper and q.question_label.casefold() == label.casefold() for q in existing):
+        raise AssessmentValidationError(f'Question {label} is already on this paper.')
+    question = GapQuestion(
+        template=template, school_id=template.school_id, paper_key=paper, question_label=label,
+        question_type=topic or None, max_score=maximum,
+        display_order=max((q.display_order for q in existing), default=-1) + 1,
+    )
+    db.session.add(question)
+    db.session.flush()
+    return question
+
+
 def validate_score_columns(form, questions):
     """Reject stale/forged columns without permitting score entry to edit definitions."""
     if 'question_id[]' not in form:
