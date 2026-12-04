@@ -9,6 +9,7 @@ from sqlalchemy.orm import joinedload
 from weasyprint import HTML
 
 from app.models import AcademicYear, Intervention, Pupil, SatsResult, School, SchoolClass, SimpleSatsExamTab, SimpleSatsSetting, SubjectResult, User, WritingResult
+from app.services.sats_overview import build_year6_sats_summary
 from app.services import (
     BOOLEAN_FILTER_CHOICES,
     CLASS_SORT_OPTIONS,
@@ -190,6 +191,14 @@ def teacher_dashboard():
         'attention': attention_by_subject(school_class, academic_year) if school_class and school_class.year_group != 0 else [],
         'support_progress': intervention_progress(active_interventions),
     }
+    # Year 6 in SATs mode: show the SATs results instead of the usual tracker summary.
+    context['sats_mode'] = bool(school_class and school_class.year_group == 6 and context['tracker_mode'] == 'sats')
+    context['sats_summary'] = (
+        build_year6_sats_summary(school_class.school_id, academic_year, [school_class], include_pupils=True)
+        if context['sats_mode'] else None
+    )
+    if context['sats_mode']:
+        context['attention'] = []
     return render_template('dashboards/teacher_dashboard.html', **context)
 
 
@@ -230,6 +239,12 @@ def admin_dashboard():
         query = query.filter(SchoolClass.id == int(filter_class))
 
     classes = query.options(joinedload(SchoolClass.teacher)).order_by(SchoolClass.year_group, SchoolClass.name).all()
+    year6_sats_mode = get_tracker_mode(6) == 'sats'
+    sats_summary = None
+    if year6_sats_mode:
+        # Year 6 shows SATs results, so keep it out of the usual tracker rows and cards.
+        sats_summary = build_year6_sats_summary(school_id, academic_year, classes)
+        classes = [c for c in classes if c.year_group != 6]
     class_rows = build_class_overview_rows(classes, academic_year, filters=pupil_filters, term=term_filter)
     class_rows = sort_class_rows(class_rows, sort)
     subject_cards = build_subject_overview_cards(class_rows)
@@ -261,8 +276,8 @@ def admin_dashboard():
         'total_pupils': demo_filter_pupils(Pupil.query.filter_by(is_active=True)).count(),
         'total_classes': demo_filter_classes(SchoolClass.query.filter_by(is_active=True)).count(),
         'teacher_count': school_scoped_query(User, User.query.filter_by(role='teacher', is_active=True, is_demo=current_user.is_demo)).count(),
-        'filtered_pupil_total': sum(row['pupil_count'] for row in class_rows),
-        'filtered_class_count': len(class_rows),
+        'filtered_pupil_total': sum(row['pupil_count'] for row in class_rows) + (sats_summary['pupil_total'] if sats_summary else 0),
+        'filtered_class_count': len(class_rows) + (len(sats_summary['classes']) if sats_summary else 0),
         'class_rows': class_rows,
         'subject_cards': subject_cards,
         'filter_year_group': filter_year_group,
@@ -277,6 +292,7 @@ def admin_dashboard():
         'class_options': class_options,
         'year6_overview': year6_overview,
         'year6_tracker_mode_label': get_tracker_mode_label(6),
+        'sats_summary': sats_summary,
     }
     return render_template('dashboards/admin_dashboard.html', **context)
 

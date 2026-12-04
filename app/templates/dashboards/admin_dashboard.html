@@ -192,7 +192,7 @@
       <div class="card-body">
         <div class="kpi-label mb-1">Year 6 tracker</div>
         <div class="kpi-value h5 mb-1">{{ year6_tracker_mode_label }}</div>
-        <div class="kpi-note">Most recent class data shown below</div>
+        <div class="kpi-note">{% if sats_summary %}SATs results shown below{% else %}Most recent class data shown below{% endif %}</div>
       </div>
     </div>
   </div>
@@ -217,6 +217,47 @@
   {% endfor %}
 </div>
 
+{% if sats_summary %}
+{% from 'dashboards/_sats_summary.html' import sats_subject_cards %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2" id="year6-sats-results">
+  <div>
+    <h3 class="h5 mb-0">Year 6 SATs results</h3>
+    <div class="small text-muted">Each pupil's most recent exam{% if sats_summary.latest_exam %} (up to Exam {{ sats_summary.latest_exam }}){% endif %} · {{ academic_year }} · red 99 and below, yellow 100 to 109, green 110 and above</div>
+  </div>
+  <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('admin.sats', year=selected_year.id, academic_year=academic_year) }}">Open SATs</a>
+</div>
+{% if sats_summary.classes %}
+{{ sats_subject_cards(sats_summary, none) }}
+<div class="card shadow-sm mb-4">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead class="table-light"><tr><th>Class</th><th>Pupils</th>{% for subject in sats_summary.subjects %}<th>{{ subject.label }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in sats_summary.classes %}
+          <tr>
+            <td><a class="fw-semibold text-decoration-none" href="{{ url_for('dashboards.sats_simple', class_id=row.class.id, academic_year=academic_year) }}">{{ row.class.name }}</a>
+              <div class="small text-muted">Year 6 · {{ row.class.teacher.username if row.class.teacher else 'Unassigned' }}</div></td>
+            <td>{{ row.pupil_count }}</td>
+            {% for subject in sats_summary.subjects %}
+              {% set item = row.subjects[subject.key] %}
+              <td>
+                <div class="d-flex gap-1 mb-1">
+                  <span class="badge sats-pill-low">{{ item.low }}</span><span class="badge sats-pill-mid">{{ item.mid }}</span><span class="badge sats-pill-high">{{ item.high }}</span>
+                </div>
+                <div class="small text-muted">Avg {{ item.average if item.average is not none else '—' }}{% if item.missing %} · {{ item.missing }} missing{% endif %}</div>
+              </td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="alert alert-light border mb-4">No Year 6 classes match the current filters.</div>
+{% endif %}
+<h3 class="h5 mb-2">Other year groups</h3>
+{% endif %}
 <div class="card shadow-sm">
   <div class="card-header bg-white d-flex justify-content-between align-items-center gap-2 flex-wrap">
     <strong>By class</strong>

@@ -81,6 +81,36 @@
     <div><div class="kpi-label">Waiting for next assessment</div><div class="h3 mb-0">{{ support_progress.awaiting + support_progress.no_baseline }}</div></div>
   </div></div>
   {% endif %}
+  {% if sats_mode and sats_summary %}
+  {% from 'dashboards/_sats_summary.html' import sats_subject_cards %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2" id="sats-results">
+    <div>
+      <h3 class="h5 mb-0">Year 6 SATs results</h3>
+      <div class="small text-muted">Each pupil's most recent exam{% if sats_summary.latest_exam %} (up to Exam {{ sats_summary.latest_exam }}){% endif %} · {{ academic_year }}</div>
+    </div>
+    <a class="btn btn-primary btn-sm" href="{{ url_for('dashboards.sats_simple', academic_year=academic_year) }}">Open SATs tracker</a>
+  </div>
+  {{ sats_subject_cards(sats_summary, none) }}
+  <div class="card shadow-sm mb-4">
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0">
+        <thead class="table-light"><tr><th>Pupil</th>{% for subject in sats_summary.subjects %}<th class="text-center">{{ subject.label }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for row in sats_summary.pupils %}
+            <tr><td>{{ row.pupil.full_name }}</td>
+              {% for subject in sats_summary.subjects %}
+                {% set score = row.scores[subject.key] %}
+                <td class="text-center">{% if score is not none %}<span class="badge sats-pill-{{ row.colours[subject.key] }} px-3 py-2">{{ score }}</span>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+              {% endfor %}
+            </tr>
+          {% else %}
+            <tr><td colspan="4" class="text-center text-muted py-4">No pupils in this class yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% else %}
   <p class="mb-3"><a class="small text-decoration-none" data-bs-toggle="collapse" href="#subjectCharts" role="button" aria-expanded="false" aria-controls="subjectCharts">Show subject charts</a></p>
   <div class="collapse" id="subjectCharts">
   <div class="row g-4 mb-4">
@@ -131,7 +161,10 @@
   </div>
   </div>
 
+  {% endif %}
+
   <div class="row g-4">
+    {% if not sats_mode %}
     <div class="col-lg-7">
       <div class="card shadow-sm">
         <div class="card-header bg-white">
@@ -165,7 +198,8 @@
         </div>
       </div>
     </div>
-    <div class="col-lg-5">
+    {% endif %}
+    <div class="{{ 'col-12' if sats_mode else 'col-lg-5' }}">
       <div class="card shadow-sm h-100">
         <div class="card-header bg-white d-flex justify-content-between align-items-center">
           <strong>Active interventions</strong>

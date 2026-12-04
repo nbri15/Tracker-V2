@@ -593,6 +593,10 @@ input[type="checkbox"] {
   background-color: rgba(25, 135, 84, 0.2) !important;
 }
 
+.sats-pill-low { background-color: #fee4e2; color: #b42318; }
+.sats-pill-mid { background-color: #fef0c7; color: #93370d; }
+.sats-pill-high { background-color: #d1fadf; color: #027a48; }
+
 .gap-paper-tabs {
   display: flex;
   flex-wrap: wrap;
