@@ -61,7 +61,9 @@ def test_teacher_cannot_change_definitions_but_can_save_marks(world):
         data=definition([q]); data.update({'action':'save_gap','academic_year':'2026/27','term':'autumn',f'score_{ids["pupils"][0]}_{qid}':'0'})
     client=app.test_client();login(client,ids['teacher'])
     assert client.post('/admin/gap-templates',data=data).status_code==403
-    assert client.post('/teacher/maths/gap',data={'action':'add_question','academic_year':'2026/27','term':'autumn','new_question_label':'hack','new_question_max':'1'}).status_code==403
+    # Teachers may now add questions (own school only) but a request with missing/unknown fields adds nothing.
+    assert client.post('/teacher/maths/gap',data={'action':'add_question','academic_year':'2026/27','term':'autumn','new_question_label':'hack','new_question_max':'1'}).status_code==200
+    with app.app_context(): assert GapQuestion.query.count()==1
     assert client.post('/teacher/maths/gap',data=data).status_code==302
     with app.app_context():
         assert GapScore.query.one().score==0

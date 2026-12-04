@@ -71,7 +71,22 @@
   <button type="submit" class="btn btn-outline-success btn-sm">Sync totals to results table</button>
 </form>
 
-<p class="text-muted">Question definitions are managed by your school administrator. Enter pupil marks below.</p>
+<div class="card shadow-sm mb-3">
+  <div class="card-body py-3">
+    <form method="post" class="row g-2 align-items-end">
+      <input type="hidden" name="action" value="add_question">
+      <input type="hidden" name="year" value="{{ selected_year.id }}">
+      <input type="hidden" name="active_paper" value="{{ active_paper }}">
+      <div class="col-12"><div class="fw-semibold">Add a question to {{ papers|selectattr('key', 'equalto', active_paper)|map(attribute='label')|first or 'this paper' }}</div><div class="small text-muted">It goes on the end. Marks you have already entered are not changed. If you made a mistake, ask your school administrator to tidy it up.</div></div>
+      <div class="col-6 col-lg-2"><label class="form-label small mb-1">Question</label><input type="text" name="new_label" maxlength="20" class="form-control form-control-sm" placeholder="e.g. 12a" required></div>
+      <div class="col-6 col-lg-2"><label class="form-label small mb-1">Marks available</label><input type="number" name="new_max" min="0" max="100" step="1" class="form-control form-control-sm" placeholder="e.g. 2" required></div>
+      <div class="col-12 col-lg-5"><label class="form-label small mb-1">Topic (optional)</label><input type="text" name="new_topic" maxlength="120" class="form-control form-control-sm" placeholder="e.g. Fractions"></div>
+      <div class="col-12 col-lg-3"><button type="submit" class="btn btn-primary btn-sm w-100">Add question</button></div>
+    </form>
+  </div>
+</div>
+
+<p class="text-muted">Enter pupil marks below. Save before leaving the page, and use the form above to add questions.</p>
 
 <form method="post" class="js-gap-form">
   <input type="hidden" name="action" value="save_gap">

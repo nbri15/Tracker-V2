@@ -103,7 +103,7 @@ from app.services import (
     sort_times_tables_tracker_rows,
     FoundationValidationError,
 )
-from app.utils import get_primary_class_for_user, get_year_group_class_for_user, teacher_required
+from app.utils import get_primary_class_for_user, get_year_group_class_for_user, log_audit_event, teacher_required
 from app.services.pupil_quick_add import create_quick_add_pupil
 
 from . import teacher_bp
@@ -364,7 +364,19 @@ def gap_analysis(subject: str):
             if active_paper not in valid_paper_keys:
                 active_paper = paper_tabs[0]['key']
             if action == 'add_question':
-                abort(403)
+                from app.services.gap import add_gap_question
+                question = add_gap_question(
+                    template,
+                    paper=active_paper,
+                    label=request.form.get('new_label', ''),
+                    topic=request.form.get('new_topic', ''),
+                    max_score=request.form.get('new_max', ''),
+                    school_id=school_class.school_id,
+                )
+                log_audit_event('gap_question_added', 'gap_template', template.id, school_id=school_class.school_id,
+                                details=f'{subject} Year {school_class.year_group} {context["academic_year"]} {context["term"]}: question {question.question_label} ({question.max_score} marks) on {active_paper}')
+                db.session.commit()
+                flash(f'Question {question.question_label} added. You can now enter marks for it.', 'success')
             elif action == 'sync_results':
                 questions = list(template.questions)
                 outcome = {'warnings': sync_gap_totals_to_subject_results(
