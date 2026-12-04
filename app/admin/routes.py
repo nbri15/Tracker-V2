@@ -1221,9 +1221,12 @@ def users():
                     func.lower(User.username) == username.lower(),
                 ).first():
                     raise ValueError('That username already exists.')
+                account_type = request.form.get('account_type', 'teacher')
+                if account_type not in {'teacher', 'cover'}:
+                    raise ValueError('Choose Teacher or Cover teacher.')
                 user = User(
                     username=username,
-                    role='teacher',
+                    role=account_type,
                     legacy_is_admin=False,
                     is_active=True,
                     is_demo=is_demo_user(),
@@ -1232,12 +1235,15 @@ def users():
                 user.set_password(password)
                 db.session.add(user)
                 db.session.flush()
-                if class_id_raw:
+                if class_id_raw and account_type == 'teacher':
                     school_class = demo_filter_classes(SchoolClass.query).filter(SchoolClass.id == int(class_id_raw), SchoolClass.school_id == effective_school_id).first_or_404()
                     require_same_school(school_class)
                     school_class.teacher_id = user.id
                     db.session.add(school_class)
-                flash(f'Created teacher user {username}.', 'success')
+                if account_type == 'cover':
+                    log_audit_event('cover_account_created', 'user', user.id, school_id=effective_school_id,
+                                    details='Cover teacher account (Foundation subjects for all classes)')
+                flash(f'Created {"cover teacher" if account_type == "cover" else "teacher"} user {username}.', 'success')
             elif action == 'update':
                 user = User.query.get_or_404(int(request.form.get('user_id', '0')))
                 require_same_school(user)
@@ -1254,6 +1260,8 @@ def users():
                         raise ValueError('That username is already in use.')
                     user.username = username
                 user.is_active = request.form.get(f'is_active_{user.id}') == 'on'
+                if user.role == 'cover':
+                    class_id_raw = ''  # cover accounts are not tied to a class
                 for school_class in user.classes.all():
                     if not class_id_raw or school_class.id != int(class_id_raw):
                         school_class.teacher_id = None

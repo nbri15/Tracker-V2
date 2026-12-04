@@ -64,6 +64,11 @@ class User(UserMixin, db.Model):
         return self.role == 'teacher'
 
     @property
+    def is_cover(self) -> bool:
+        """PPA / cover teacher: Foundation subjects for every class and nothing else."""
+        return self.role == 'cover'
+
+    @property
     def can_manage_school(self) -> bool:
         return self.is_executive_admin or self.is_school_admin
 
