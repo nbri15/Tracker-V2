@@ -153,6 +153,7 @@ from .times_tables import (
     sort_times_tables_tracker_rows,
 )
 from .foundation import (
+    FOUNDATION_DEFAULT_JUDGEMENT,
     FOUNDATION_HALF_TERMS,
     FOUNDATION_JUDGEMENTS,
     FOUNDATION_JUDGEMENT_THEMES,

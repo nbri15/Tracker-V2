@@ -16,6 +16,9 @@ FOUNDATION_SUBJECTS = (
     ('dt', 'DT'),
     ('art', 'Art'),
     ('pe', 'PE'),
+    ('music', 'Music'),
+    ('french', 'French'),
+    ('computing', 'Computing'),
 )
 FOUNDATION_HALF_TERMS = (
     ('autumn_1', 'Autumn 1'),
@@ -32,6 +35,9 @@ FOUNDATION_JUDGEMENTS = (
     ('Exceeding', 'Exceeding'),
 )
 JUDGED = ('Working Towards', 'On Track', 'Exceeding')
+# Every box on the teacher page starts here so teachers only change the exceptions.
+# It is only a starting position: nothing counts until the teacher presses save.
+FOUNDATION_DEFAULT_JUDGEMENT = 'On Track'
 FOUNDATION_JUDGEMENT_THEMES = {
     'Working Towards': 'band-wts',
     'On Track': 'band-ot',
@@ -67,9 +73,11 @@ def build_foundation_tracker_rows(pupils: list[Pupil], academic_year: str, half_
     for pupil in pupils:
         judgements = {}
         notes = {}
+        saved = {}
         ghost_judgements = {}
         for subject_key, _subject_label in FOUNDATION_SUBJECTS:
             record = lookup.get((pupil.id, subject_key))
+            saved[subject_key] = record is not None
             judgements[subject_key] = record.judgement if record else ''
             notes[subject_key] = record.note if record else ''
             ghost_judgements[subject_key] = '' if record else (
@@ -80,7 +88,7 @@ def build_foundation_tracker_rows(pupils: list[Pupil], academic_year: str, half_
                     academic_year=academic_year,
                 ) or ''
             )
-        rows.append({'pupil': pupil, 'judgements': judgements, 'ghost_judgements': ghost_judgements, 'notes': notes})
+        rows.append({'pupil': pupil, 'judgements': judgements, 'saved': saved, 'ghost_judgements': ghost_judgements, 'notes': notes})
     return rows
 
 
