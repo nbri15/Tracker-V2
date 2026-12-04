@@ -41,8 +41,8 @@
   <form method="post">
     <input type="hidden" name="academic_year" value="{{ academic_year }}">
     <input type="hidden" name="half_term" value="{{ selected_half_term }}">
-    <div class="px-3 pt-3 d-flex flex-wrap justify-content-between align-items-center gap-2"><p class="small text-muted mb-0" id="foundation-default-note">Every box starts at <strong>{{ default_judgement }}</strong>, so you only need to change the pupils who are not. Grey italic boxes are not counted until you press Quick save.</p><button class="btn btn-success btn-sm touch-button">Quick save Foundation judgements</button></div>
-    <div class="table-responsive spreadsheet-wrap tracker-scroll"><table class="table table-sm table-hover align-middle mb-0 spreadsheet-table foundation-table"><thead class="table-light sticky-top"><tr><th class="sticky-col foundation-name-col">Pupil</th>{% for subject_key, subject_label in subjects %}<th class="foundation-subject-col">{{ subject_label }}</th>{% endfor %}</tr></thead><tbody>
+    <div class="px-3 pt-3 d-flex flex-wrap justify-content-between align-items-center gap-2"><p class="small text-muted mb-0" id="foundation-default-note">Every box starts at <strong>{{ default_judgement }}</strong>, so you only need to change the pupils who are not. Grey italic boxes are not counted until you press that subject's Save button. Each Save button saves only its own subject.</p></div>
+    <div class="table-responsive spreadsheet-wrap tracker-scroll"><table class="table table-sm table-hover align-middle mb-0 spreadsheet-table foundation-table"><thead class="table-light sticky-top"><tr><th class="sticky-col foundation-name-col">Pupil</th>{% for subject_key, subject_label in subjects %}<th class="foundation-subject-col"><div>{{ subject_label }}</div><button type="submit" name="save_subject" value="{{ subject_key }}" class="btn btn-success btn-sm py-0 px-2 mt-1 touch-button" title="Save only {{ subject_label }}">Save</button></th>{% endfor %}</tr></thead><tbody>
       {% for row in rows %}
         <tr>
           <td class="sticky-col foundation-name-col"><div class="fw-semibold">{{ row.pupil.full_name }}</div><div class="small text-muted">{{ row.pupil.gender }}{% if row.pupil.pupil_premium %} · PP{% endif %}{% if row.pupil.laps %} · LAPS{% endif %}{% if row.pupil.service_child %} · Service{% endif %}</div></td>
@@ -51,7 +51,7 @@
             {% set is_default = not row.saved[subject_key] %}
             {% set shown = default_judgement if is_default else judgement %}
             <td class="{{ judgement_themes.get(judgement, '') }}">
-              <select name="judgement_{{ row.pupil.id }}_{{ subject_key }}" class="form-select form-select-sm js-default-select{% if is_default %} is-default-value{% endif %}" {% if is_default %}title="Starts at {{ default_judgement }}. Not counted until you press Quick save."{% endif %}>
+              <select name="judgement_{{ row.pupil.id }}_{{ subject_key }}" class="form-select form-select-sm js-default-select{% if is_default %} is-default-value{% endif %}" {% if is_default %}title="Starts at {{ default_judgement }}. Not counted until you press this subject's Save button."{% endif %}>
                 {% for value, label in judgement_choices %}<option value="{{ value }}" {% if value == shown %}selected{% endif %}>{{ label }}</option>{% endfor %}
               </select>
               {% if is_default and row.ghost_judgements[subject_key] %}<div class="small text-muted foundation-last-hint">Last: {{ row.ghost_judgements[subject_key] }}</div>{% endif %}
@@ -62,7 +62,7 @@
         <tr><td colspan="99" class="text-center py-4 text-muted">No pupils match current filters.</td></tr>
       {% endfor %}
     </tbody></table></div>
-    <div class="px-3 py-3 text-end border-top bg-light-subtle"><button class="btn btn-success btn-sm touch-button">Quick save Foundation judgements</button></div>
+    <div class="px-3 py-3 border-top bg-light-subtle"><div class="small text-muted mb-2">Save one subject at a time. Pressing a Save button saves only that subject&rsquo;s column.</div><div class="d-flex flex-wrap gap-2">{% for subject_key, subject_label in subjects %}<button type="submit" name="save_subject" value="{{ subject_key }}" class="btn btn-success btn-sm touch-button">Save {{ subject_label }}</button>{% endfor %}</div></div>
   </form>
 </div></div>
 
