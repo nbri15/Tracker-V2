@@ -287,9 +287,12 @@ def foundation():
     if request.method == 'POST':
         half_term = get_foundation_half_term(request.form.get('half_term'))
         try:
-            save_foundation_results(pupils, academic_year, half_term, request.form, user_id=current_user.id)
+            subject_to_save = (request.form.get('save_subject') or '').strip()
+            if not subject_to_save:
+                raise FoundationValidationError('Use the Save button at the top of the subject column you want to save.')
+            save_foundation_results(pupils, academic_year, half_term, request.form, user_id=current_user.id, only_subject=subject_to_save)
             db.session.commit()
-            flash('Foundation judgements saved.', 'success')
+            flash(f'{dict(FOUNDATION_SUBJECTS)[subject_to_save]} saved.', 'success')
             return redirect(
                 url_for(
                     'teacher.foundation',

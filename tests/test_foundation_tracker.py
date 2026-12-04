@@ -59,7 +59,8 @@ def test_unsaved_boxes_start_at_on_track_and_are_marked_as_not_counted(world):  
             tag, _ = _select(page, pupil_id, subject)
             assert _selected(page, pupil_id, subject) == FOUNDATION_DEFAULT_JUDGEMENT == 'On Track'
             assert 'is-default-value' in tag
-    assert 'not counted until you press Quick save' in page
+    assert "not counted until you press that subject's Save button" in page
+    assert 'Quick save' not in page
 
 
 def test_looking_at_the_page_saves_nothing_and_counts_nothing(world):  # noqa: F811
@@ -73,23 +74,53 @@ def test_looking_at_the_page_saves_nothing_and_counts_nothing(world):  # noqa: F
     assert stats == ['0', '0', '0', str(total)], 'Only Missing should be counted before anything is saved'
 
 
-def test_pressing_save_stores_every_box_and_only_then_counts_it(world):  # noqa: F811
+def test_saving_one_subject_saves_only_that_column(world):  # noqa: F811
     app, ids = world
     client = app.test_client(); login(client, ids['teacher'])
-    form = _form_for_everyone(ids)
+    form = _form_for_everyone(ids)  # every box on the page says On Track
     form[f'judgement_{ids["pupils"][1]}_french'] = 'Working Towards'
+    form['save_subject'] = 'french'
     assert client.post(URL, data=form).status_code == 302
     with app.app_context():
-        assert FoundationResult.query.count() == len(ids['pupils']) * len(FOUNDATION_SUBJECTS)
+        rows = FoundationResult.query.all()
+        assert {row.subject for row in rows} == {'french'}, 'other subjects must not be saved'
+        assert len(rows) == len(ids['pupils'])
         saved = FoundationResult.query.filter_by(pupil_id=ids['pupils'][1], subject='french', half_term='autumn_1').one()
         assert saved.judgement == 'Working Towards'
-        assert FoundationResult.query.filter_by(subject='computing', judgement='On Track').count() == len(ids['pupils'])
     page = _page(client)
     assert _selected(page, ids['pupils'][1], 'french') == 'Working Towards'
     assert 'is-default-value' not in _select(page, ids['pupils'][1], 'french')[0]
-    total = len(ids['pupils']) * len(FOUNDATION_SUBJECTS)
+    assert 'is-default-value' in _select(page, ids['pupils'][1], 'music')[0]
     stats = re.findall(r'<div class="h5 mb-0 [^"]*">(\d+)</div>', page)[:4]
-    assert stats == ['1', str(total - 1), '0', '0']
+    total = len(ids['pupils']) * len(FOUNDATION_SUBJECTS)
+    assert stats == ['1', str(len(ids['pupils']) - 1), '0', str(total - len(ids['pupils']))]
+
+
+def test_each_subject_can_be_saved_separately_in_turn(world):  # noqa: F811
+    app, ids = world
+    client = app.test_client(); login(client, ids['teacher'])
+    for subject in ('music', 'computing'):
+        client.post(URL, data={**_form_for_everyone(ids), 'save_subject': subject})
+    with app.app_context():
+        assert {row.subject for row in FoundationResult.query.all()} == {'music', 'computing'}
+        assert FoundationResult.query.count() == 2 * len(ids['pupils'])
+
+
+def test_saving_without_choosing_a_subject_saves_nothing(world):  # noqa: F811
+    app, ids = world
+    client = app.test_client(); login(client, ids['teacher'])
+    client.post(URL, data=_form_for_everyone(ids))
+    client.post(URL, data={**_form_for_everyone(ids), 'save_subject': 'maths'})
+    with app.app_context():
+        assert FoundationResult.query.count() == 0
+
+
+def test_page_has_a_save_button_for_every_subject(world):  # noqa: F811
+    app, ids = world
+    client = app.test_client(); login(client, ids['teacher'])
+    page = _page(client)
+    for key, _label in FOUNDATION_SUBJECTS:
+        assert f'name="save_subject" value="{key}"' in page
 
 
 def test_not_assessed_is_still_available_and_saves_nothing(world):  # noqa: F811
@@ -97,7 +128,7 @@ def test_not_assessed_is_still_available_and_saves_nothing(world):  # noqa: F811
     client = app.test_client(); login(client, ids['teacher'])
     form = _form_for_everyone(ids)
     form[f'judgement_{ids["pupils"][0]}_music'] = ''
-    client.post(URL, data=form)
+    client.post(URL, data={**form, 'save_subject': 'music'})
     with app.app_context():
         assert FoundationResult.query.filter_by(pupil_id=ids['pupils'][0], subject='music').count() == 0
         assert FoundationResult.query.filter_by(pupil_id=ids['pupils'][1], subject='music').count() == 1
@@ -124,6 +155,6 @@ def test_a_teacher_cannot_save_for_another_schools_pupil(world):  # noqa: F811
     client = app.test_client(); login(client, ids['teacher'])
     form = _form_for_everyone(ids)
     form[f'judgement_{ids["other_pupil"]}_music'] = 'Exceeding'
-    client.post(URL, data=form)
+    client.post(URL, data={**form, 'save_subject': 'music'})
     with app.app_context():
         assert FoundationResult.query.filter_by(pupil_id=ids['other_pupil']).count() == 0
