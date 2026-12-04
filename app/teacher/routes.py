@@ -278,6 +278,14 @@ def foundation():
     if not school_class:
         flash('No active class is assigned to your account.', 'warning')
         return redirect(url_for('dashboards.teacher_dashboard'))
+    return foundation_page(school_class, 'teacher.foundation', {})
+
+
+def foundation_page(school_class, endpoint: str, endpoint_args: dict, cover_view: bool = False):
+    """The Foundation tracker for one class. Shared by the class teacher and the cover teacher."""
+
+    def foundation_url(**kwargs):
+        return url_for(endpoint, **{**endpoint_args, **kwargs})
 
     academic_year = request.values.get('academic_year', get_selected_current_academic_year())
     half_term = get_foundation_half_term(request.values.get('half_term'))
@@ -294,8 +302,7 @@ def foundation():
             db.session.commit()
             flash(f'{dict(FOUNDATION_SUBJECTS)[subject_to_save]} saved.', 'success')
             return redirect(
-                url_for(
-                    'teacher.foundation',
+                foundation_url(
                     academic_year=academic_year,
                     half_term=half_term,
                     search=filters['search'],
@@ -327,6 +334,8 @@ def foundation():
         judgement_themes=FOUNDATION_JUDGEMENT_THEMES,
         filters=filters,
         gender_options=get_gender_filter_options(class_id=school_class.id),
+        foundation_url=foundation_url,
+        cover_view=cover_view,
     )
 
 

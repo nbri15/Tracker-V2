@@ -5,14 +5,15 @@
 <div class="row g-4 mb-4">
   <div class="col-lg-4">
     <div class="card shadow-sm mb-4">
-      <div class="card-header bg-white"><strong>Create teacher user</strong></div>
+      <div class="card-header bg-white"><strong>Create teacher or cover user</strong></div>
       <div class="card-body">
         <form method="post" class="form-grid">
           <input type="hidden" name="action" value="create">
           <div class="col-12"><label class="form-label">Username</label><input type="text" name="username" class="form-control" required></div>
           <div class="col-12"><label class="form-label">Password</label><input type="password" name="password" class="form-control" required autocomplete="new-password"></div>
+          <div class="col-12"><label class="form-label">Account type</label><select name="account_type" class="form-select"><option value="teacher">Class teacher</option><option value="cover">Cover / PPA teacher (Foundation subjects, every class)</option></select><div class="form-text">Cover teachers ignore "Assign class" and can only use the Foundation tracker.</div></div>
           <div class="col-12"><label class="form-label">Assign class</label><select name="class_id" class="form-select"><option value="">Unassigned</option>{% for school_class in classes %}<option value="{{ school_class.id }}">{{ school_class.name }}</option>{% endfor %}</select></div>
-          <div class="form-actions justify-content-end"><button class="btn btn-primary">Create teacher</button></div>
+          <div class="form-actions justify-content-end"><button class="btn btn-primary">Create user</button></div>
         </form>
       </div>
     </div>

@@ -8,13 +8,17 @@
     <h3 class="h5 mb-1">{{ school_class.name }} · Foundation</h3>
     <p class="text-muted mb-0">Year {{ school_class.year_group }} · {{ academic_year }} · {{ dict(half_terms).get(selected_half_term) }}</p>
   </div>
+  {% if cover_view %}
+  <div class="d-flex flex-wrap gap-2 subject-nav-tabs"><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('cover.home') }}">&larr; All classes</a></div>
+  {% else %}
   <div class="d-flex flex-wrap gap-2 subject-nav-tabs">
     <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('teacher.maths') }}">Maths</a>
     <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('teacher.reading') }}">Reading</a>
     <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('teacher.spag') }}">SPaG</a>
     <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('teacher.writing') }}">Writing</a>
-    <a class="btn btn-sm btn-primary" href="{{ url_for('teacher.foundation') }}">Foundation</a>
+    <a class="btn btn-sm btn-primary" href="{{ foundation_url() }}">Foundation</a>
   </div>
+  {% endif %}
 </div>
 
 <div class="card shadow-sm mb-4"><div class="card-body tracker-filter-card">
@@ -26,7 +30,7 @@
     <div class="col-md-1"><label class="form-label">PP</label><select name="pupil_premium" class="form-select form-select-sm"><option value="all" {% if filters.pupil_premium == 'all' %}selected{% endif %}>All</option><option value="yes" {% if filters.pupil_premium == 'yes' %}selected{% endif %}>Yes</option><option value="no" {% if filters.pupil_premium == 'no' %}selected{% endif %}>No</option></select></div>
     <div class="col-md-1"><label class="form-label">LAPS</label><select name="laps" class="form-select form-select-sm"><option value="all" {% if filters.laps == 'all' %}selected{% endif %}>All</option><option value="yes" {% if filters.laps == 'yes' %}selected{% endif %}>Yes</option><option value="no" {% if filters.laps == 'no' %}selected{% endif %}>No</option></select></div>
     <div class="col-md-1"><label class="form-label">Service</label><select name="service_child" class="form-select form-select-sm"><option value="all" {% if filters.service_child == 'all' %}selected{% endif %}>All</option><option value="yes" {% if filters.service_child == 'yes' %}selected{% endif %}>Yes</option><option value="no" {% if filters.service_child == 'no' %}selected{% endif %}>No</option></select></div>
-    <div class="tracker-filter-actions"><button class="btn btn-primary btn-sm touch-button">Apply</button><a class="btn btn-outline-secondary btn-sm touch-button" href="{{ url_for('teacher.foundation') }}">Clear</a></div>
+    <div class="tracker-filter-actions"><button class="btn btn-primary btn-sm touch-button">Apply</button><a class="btn btn-outline-secondary btn-sm touch-button" href="{{ foundation_url() }}">Clear</a></div>
   </form>
 </div></div>
 
@@ -70,7 +74,7 @@
 
 <div class="d-flex gap-2 flex-wrap foundation-tab-strip mt-3">
   {% for value, label in half_terms %}
-    <a class="btn btn-sm {% if value == selected_half_term %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="{{ url_for('teacher.foundation', academic_year=academic_year, half_term=value, search=filters.search, gender=filters.gender, pupil_premium=filters.pupil_premium, laps=filters.laps, service_child=filters.service_child, send=filters.send) }}">{{ label }}</a>
+    <a class="btn btn-sm {% if value == selected_half_term %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="{{ foundation_url(academic_year=academic_year, half_term=value, search=filters.search, gender=filters.gender, pupil_premium=filters.pupil_premium, laps=filters.laps, service_child=filters.service_child, send=filters.send) }}">{{ label }}</a>
   {% endfor %}
 </div>
 {% endblock %}
