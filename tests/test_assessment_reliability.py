@@ -290,7 +290,7 @@ def test_server_calculation_endpoint_scopes_and_validates(world):
     assert client.post('/teacher/maths/calculate',json=payload).status_code==403
 
 
-@pytest.mark.parametrize('score,expected', [(99,'scaled-low'),(100,'scaled-at'),(110,'scaled-at'),(111,'scaled-high'),(None,'')])
+@pytest.mark.parametrize('score,expected', [(80,'scaled-low'),(99,'scaled-low'),(100,'scaled-at'),(109,'scaled-at'),(110,'scaled-high'),(120,'scaled-high'),(None,'')])
 def test_sats_scaled_boundaries(score,expected):
     from app.dashboards.routes import _scaled_band
     assert _scaled_band(score)==expected
