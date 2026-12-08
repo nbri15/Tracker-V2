@@ -253,7 +253,7 @@ def progress_report(pupil_id: int):
 def _row_has_result(row) -> bool:
     """True when a result row holds a real result (score, percentage or band), not a blank placeholder."""
     if hasattr(row, 'combined_percent'):  # subject result
-        return any(value is not None and value != '' for value in (row.combined_score, row.combined_percent, row.band_label))
+        return bool(row.band_label) or row.combined_percent is not None  # a lone zero score is a placeholder, not a result
     return bool(getattr(row, 'band', None))  # writing judgement
 
 
