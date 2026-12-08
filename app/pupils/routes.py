@@ -250,8 +250,17 @@ def progress_report(pupil_id: int):
     return response
 
 
+def _row_has_result(row) -> bool:
+    """True when a result row holds a real result (score, percentage or band), not a blank placeholder."""
+    if hasattr(row, 'combined_percent'):  # subject result
+        return any(value is not None and value != '' for value in (row.combined_score, row.combined_percent, row.band_label))
+    return bool(getattr(row, 'band', None))  # writing judgement
+
+
 def _latest_term_row(query, term_attr='term'):
     rows = query.all()
+    # Blank placeholder rows (e.g. an empty Summer row) must not hide an earlier term's real result.
+    rows = [row for row in rows if _row_has_result(row)] or rows
     if not rows:
         return None
     return sorted(rows, key=lambda row: (_term_rank(getattr(row, term_attr)), row.updated_at), reverse=True)[0]
@@ -587,12 +596,16 @@ def _latest_subject_snapshots(pupil_ids: list[int]) -> dict[int, dict]:
     snapshots: dict[int, dict] = defaultdict(dict)
 
     for result in SubjectResult.query.filter(SubjectResult.pupil_id.in_(pupil_ids), SubjectResult.subject.in_(['reading', 'maths'])).all():
+        if not _row_has_result(result):
+            continue  # a blank row for a later term must not hide an earlier term's real result
         existing = snapshots[result.pupil_id].get(result.subject)
         result_key = (result.academic_year, _term_rank(result.term), result.updated_at)
         if not existing or result_key > existing['key']:
             snapshots[result.pupil_id][result.subject] = {'band': result.band_label, 'key': result_key}
 
     for result in WritingResult.query.filter(WritingResult.pupil_id.in_(pupil_ids)).all():
+        if not _row_has_result(result):
+            continue
         existing = snapshots[result.pupil_id].get('writing')
         result_key = (result.academic_year, _term_rank(result.term), result.updated_at)
         if not existing or result_key > existing['key']:
