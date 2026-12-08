@@ -14,7 +14,7 @@ from app.services import (
     should_show_academic_year_reminder,
 )
 from app.security import PASSWORD_STAMP_SESSION_KEY, LoginThrottle, password_problem, password_stamp
-from app.utils import is_demo_mode_enabled, safe_redirect_target
+from app.utils import is_demo_mode_enabled, log_audit_event, safe_redirect_target
 
 from . import auth_bp
 from .forms import ChangePasswordForm, LoginForm
@@ -85,6 +85,8 @@ def login():
             throttle.record_success(client_ip, throttle_account)
             forget_selected_academic_year()
             login_user(user)
+            log_audit_event('login_success', 'user', user.id, school_id=user.school_id)
+            db.session.commit()
             session.permanent = True  # applies the idle timeout (PERMANENT_SESSION_LIFETIME)
             session[PASSWORD_STAMP_SESSION_KEY] = password_stamp(user.password_hash, user.id)
             if user.require_password_change:

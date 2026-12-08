@@ -224,7 +224,16 @@ def _permanently_delete_school_data(school: School) -> None:
     SatsExamTab.query.filter_by(school_id=school_id).delete(synchronize_session=False)
     TrackerModeSetting.query.filter_by(school_id=school_id).delete(synchronize_session=False)
     SchoolClass.query.filter_by(school_id=school_id).delete(synchronize_session=False)
-    AuditLog.query.filter_by(school_id=school_id).delete(synchronize_session=False)
+    # Keep the audit trail (needed for breach investigations); detach it from rows that are about to be deleted.
+    for entry in AuditLog.query.filter_by(school_id=school_id).all():
+        entry.details = ((entry.details or '') + f' | school_id={school_id} user_id={entry.user_id}').strip(' |')
+        entry.school_id = None
+        entry.user_id = None
+    school_user_ids = [row.id for row in User.query.filter(User.school_id == school_id, User.role != 'executive_admin').all()]
+    if school_user_ids:
+        for entry in AuditLog.query.filter(AuditLog.user_id.in_(school_user_ids)).all():
+            entry.details = ((entry.details or '') + f' | user_id={entry.user_id}').strip(' |')
+            entry.user_id = None
     school.archived_by_user_id = None
     db.session.flush()
     User.query.filter(User.school_id == school_id, User.role != 'executive_admin').delete(synchronize_session=False)
@@ -376,6 +385,7 @@ def deactivate_user(user_id: int):
         return redirect(url_for('executive.users'))
     user.is_active = False
     db.session.add(user)
+    log_audit_event('user_deactivated', 'user', user.id, school_id=user.school_id, details=f'username={user.username}')
     db.session.commit()
     flash(f'{user.username} has been deactivated.', 'success')
     return redirect(url_for('executive.users'))
@@ -391,6 +401,7 @@ def reactivate_user(user_id: int):
         return redirect(url_for('executive.users'))
     user.is_active = True
     db.session.add(user)
+    log_audit_event('user_reactivated', 'user', user.id, school_id=user.school_id, details=f'username={user.username}')
     db.session.commit()
     flash(f'{user.username} has been reactivated.', 'success')
     return redirect(url_for('executive.users'))
@@ -406,6 +417,11 @@ def delete_user(user_id: int):
         flash(reason or 'User cannot be deleted safely.', 'danger')
         return redirect(url_for('executive.users'))
     username = user.username
+    log_audit_event('user_deleted', 'user', user.id, school_id=user.school_id, details=f'username={username}')
+    for entry in AuditLog.query.filter_by(user_id=user.id).all():
+        entry.details = ((entry.details or '') + f' | by username={username}').strip(' |')
+        entry.user_id = None
+    db.session.flush()
     db.session.delete(user)
     db.session.commit()
     flash(f'{username} has been deleted.', 'success')
@@ -533,6 +549,7 @@ def reset_user_password(user_id: int):
     user.set_password(password)
     user.require_password_change = require_change
     db.session.add(user)
+    log_audit_event('password_reset_by_admin', 'user', user.id, school_id=user.school_id, details=f'username={user.username}')
     db.session.commit()
     flash(f'Password reset for {user.username}.', 'success')
     return redirect(url_for('executive.users'))

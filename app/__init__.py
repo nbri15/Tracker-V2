@@ -140,6 +140,10 @@ def register_request_guards(app: Flask) -> None:
             "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data:; "
             "font-src 'self' https://cdn.jsdelivr.net; connect-src 'self'; frame-ancestors 'none';",
         )
+        # Signed-in pages hold pupil data: stop shared school computers keeping copies (Back button after logout).
+        if request.endpoint != 'static' and current_user.is_authenticated:
+            response.headers['Cache-Control'] = 'no-store, private'
+            response.headers.setdefault('Pragma', 'no-cache')
         if app.config.get('ENV') == 'production':
             response.headers.setdefault('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
         return response

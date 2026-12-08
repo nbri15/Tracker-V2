@@ -72,6 +72,7 @@ def _render_table_pdf(title: str, headers: list, rows: list, filters: dict | Non
 
 
 from app.models import (
+    AuditLog,
     School,
     AcademicYear,
     AssessmentSetting,
@@ -530,7 +531,6 @@ def _log_full_workbook_export(effective_school_id: int, pupils: list[Pupil], row
         pupils_for_school,
         rows_written_by_sheet,
     )
-    current_app.logger.debug('Full-school import workbook pupil ids: %s', [pupil.id for pupil in pupils])
 
 
 def _build_full_template_workbook(effective_school_id: int):
@@ -1277,6 +1277,11 @@ def users():
                 for school_class in user.classes.all():
                     school_class.teacher_id = None
                     db.session.add(school_class)
+                log_audit_event('user_deleted', 'user', user.id, school_id=user.school_id, details=f'username={user.username}')
+                for entry in AuditLog.query.filter_by(user_id=user.id).all():
+                    entry.details = ((entry.details or '') + f' | by username={user.username}').strip(' |')
+                    entry.user_id = None
+                db.session.flush()
                 db.session.delete(user)
                 flash(f'Deleted user {user.username}.', 'success')
             elif action == 'sync_defaults':
@@ -1529,7 +1534,7 @@ def permanent_delete_pupil(pupil_id: int):
         target_type='pupil',
         target_id=pupil_id_value,
         school_id=school_id,
-        details=f'name={pupil_name}',
+        details='pupil record erased on request',
     )
     db.session.commit()
     flash(f'{pupil_name} and linked records were permanently deleted.', 'success')
