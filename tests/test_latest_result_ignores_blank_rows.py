@@ -10,7 +10,7 @@ def _autumn_result_plus_blank_summer_row(app, ids):
         db.session.add(SubjectResult(pupil_id=pupil_id, school_id=ids['a'], academic_year='2026/27', term='autumn',
                                      subject='maths', combined_score=50, combined_percent=66.7, band_label='On Track'))
         db.session.add(SubjectResult(pupil_id=pupil_id, school_id=ids['a'], academic_year='2026/27', term='summer',
-                                     subject='maths'))
+                                     subject='maths', combined_score=0))
         db.session.commit()
     return pupil_id
 
