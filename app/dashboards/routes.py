@@ -586,7 +586,7 @@ def _band_short(value):
         return None
     if text in {'wt', 'wts', 'working towards', 'working towards are'} or 'towards' in text:
         return 'WT'
-    if text in {'are', 'ot', 'on track', 'working at', 'working at are', 'working at are', 'working at age related expectations'} or 'on track' in text or 'working at' in text:
+    if text in {'are', 'expected', 'ot', 'on track', 'working at', 'working at are', 'working at are', 'working at age related expectations'} or 'on track' in text or 'working at' in text:
         return 'ARE'
     if text in {'exs', 'gds', 'exceeding', 'exceeding are', 'greater depth'} or 'exceed' in text or 'greater depth' in text:
         return 'EXS'
