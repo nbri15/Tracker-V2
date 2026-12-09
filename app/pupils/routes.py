@@ -319,11 +319,13 @@ def _selected_writing_payload(row: WritingResult | None) -> dict:
     if row is None:
         return {'band': None, 'display': '—', 'band_theme': 'secondary'}
     term = (row.term or '').title()
+    # Writing is stored as working_towards / expected / greater_depth; show the same labels as the other subjects.
+    label = {'working_towards': 'Working Towards', 'expected': 'On Track', 'greater_depth': 'Exceeding'}.get(row.band, row.band)
     return {
-        'band': row.band,
-        'display': f'{row.band} ({term})',
-        'band_theme': BAND_THEME.get(row.band or '', 'secondary'),
-        'rank': BAND_RANK.get(row.band) if row.band else None,
+        'band': label,
+        'display': f'{label} ({term})',
+        'band_theme': BAND_THEME.get(label or '', 'secondary'),
+        'rank': BAND_RANK.get(label) if label else None,
     }
 
 

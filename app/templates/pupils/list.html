@@ -103,13 +103,13 @@
           <th>Gender</th>
           <th class="checkbox-cell">PP</th>
           <th class="checkbox-cell">LAPS</th>
-          <th class="checkbox-cell">Service</th>
-          <th>Year Joined School</th>
-          <th class="checkbox-cell">SEND/EHCP</th>
+          <th class="checkbox-cell" title="Service child">Serv.</th>
+          <th>Joined</th>
+          <th class="checkbox-cell" title="SEND / EHCP">SEND</th>
           <th>Reading</th>
           <th>Writing</th>
           <th>Maths</th>
-          <th class="text-end">Actions</th>
+          {% if current_user.can_manage_school %}<th class="text-end">Actions</th>{% endif %}
         </tr>
       </thead>
       <tbody>
@@ -128,7 +128,7 @@
             <td>{{ (latest.get('reading') or '—')|short_band }}</td>
             <td>{{ (latest.get('writing') or '—')|short_band }}</td>
             <td>{{ (latest.get('maths') or '—')|short_band }}</td>
-            <td class="text-end">
+            {% if current_user.can_manage_school %}<td class="text-end">
               <div class="d-inline-flex gap-1">
                 {% if pupil.is_active and current_user.can_manage_school %}
                   <form method="post" action="{{ url_for('pupils.archive', pupil_id=pupil.id) }}" onsubmit="return confirm('Are you sure you want to archive this pupil? This will remove them from active lists but keep all historical data.');">
@@ -142,10 +142,10 @@
                   </form>
                 {% endif %}
               </div>
-            </td>
+            </td>{% endif %}
           </tr>
         {% else %}
-          <tr><td colspan="12" class="text-center py-4 text-muted">No pupils match the current filters.</td></tr>
+          <tr><td colspan="{{ 12 if current_user.can_manage_school else 11 }}" class="text-center py-4 text-muted">No pupils match the current filters.</td></tr>
         {% endfor %}
       </tbody>
     </table>

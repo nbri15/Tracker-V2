@@ -26,7 +26,7 @@ def attention_by_subject(school_class, academic_year):
     for subject in sorted(CORE_SUBJECTS):
         term = get_most_recent_term_with_data(school_class.id, subject, academic_year)
         card = {'subject': subject, 'label': format_subject_name(subject), 'term': term,
-                'term_label': TERM_LABELS.get(term, ''), 'needs_support': [], 'missing': [], 'total': len(pupils)}
+                'term_label': TERM_LABELS.get(term, ''), 'needs_support': [], 'supported_below': [], 'missing': [], 'total': len(pupils)}
         if term:
             results = {row.pupil_id: row for row in SubjectResult.query.filter(
                 SubjectResult.school_id == school_class.school_id, SubjectResult.pupil_id.in_(pupil_ids),
@@ -38,6 +38,8 @@ def attention_by_subject(school_class, academic_year):
                     card['missing'].append(pupil)
                 elif row.band_label == WORKING_TOWARDS and pupil.id not in supported.get(subject, set()):
                     card['needs_support'].append(pupil)
+                elif row.band_label == WORKING_TOWARDS:
+                    card['supported_below'].append(pupil)
         cards.append(card)
     return cards
 
