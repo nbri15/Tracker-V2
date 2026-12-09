@@ -779,6 +779,8 @@ def export_subject_results_csv(class_id: int | None = None, subject: str | None 
     if term:
         query = query.filter(SubjectResult.term == term)
     for row in query.order_by(SchoolClass.name, Pupil.last_name, Pupil.first_name).all():
+        if not (row.band_label or row.combined_percent is not None or row.combined_score or row.notes):
+            continue  # blank placeholder row, not a result
         writer.writerow([row.pupil.full_name, row.pupil.school_class.name, row.academic_year, row.term, row.subject, row.paper_1_score, row.paper_2_score, row.combined_score, row.combined_percent, short_band_label(row.band_label), row.source, row.notes])
     return output.getvalue()
 
@@ -795,6 +797,8 @@ def export_writing_results_csv(class_id: int | None = None, academic_year: str |
     if term:
         query = query.filter(WritingResult.term == term)
     for row in query.order_by(SchoolClass.name, Pupil.last_name, Pupil.first_name).all():
+        if not (row.band or row.notes):
+            continue  # blank placeholder row, not a result
         writer.writerow([row.pupil.full_name, row.pupil.school_class.name, row.academic_year, row.term, short_band_label(row.band), row.notes, getattr(row, 'source', None)])
     return output.getvalue()
 
