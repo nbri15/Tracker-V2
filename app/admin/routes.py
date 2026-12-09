@@ -2725,6 +2725,17 @@ def subject_leader_view():
     else:
         class_rows = build_class_overview_rows(classes, academic_year, term=term)
         subject_label = format_subject_name(subject)
+        # The class rows carry an all-subjects intervention count; this page is about one subject, so recount for it.
+        class_ids = [row['class_id'] for row in class_rows]
+        per_class = dict(
+            db.session.query(Pupil.class_id, func.count(Intervention.id))
+            .join(Pupil, Pupil.id == Intervention.pupil_id)
+            .filter(Pupil.class_id.in_(class_ids or [0]), Intervention.subject == subject,
+                    Intervention.academic_year == academic_year, Intervention.is_active.is_(True))
+            .group_by(Pupil.class_id).all()
+        )
+        for row in class_rows:
+            row['active_interventions'] = per_class.get(row['class_id'], 0)
     top_groups = [{'class_name': key[1], 'year_group': key[0], 'names': [m['name'] for m in members]}
                   for key, members in ((k, list(g)) for k, g in groupby(top_pupils, key=lambda p: (p['year_group'], p['class_name'])))]
     view = build_subject_view(class_rows, subject)
