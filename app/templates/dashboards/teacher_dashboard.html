@@ -62,7 +62,7 @@
         {% if not card.term %}
           <p class="small text-muted mb-0">No scores entered yet. <a href="{{ url_for('teacher.' ~ card.subject, academic_year=academic_year) }}">Enter scores</a></p>
         {% else %}
-          <p class="small mb-1"><strong>{{ card.needs_support|length }}</strong> below the pass mark with no support yet</p>
+          <p class="small mb-1"><strong>{{ card.needs_support|length }}</strong> below the pass mark with no support yet{% if card.supported_below %} <span class="text-muted">({{ card.supported_below|length }} more already have support)</span>{% endif %}</p>
           {% if card.needs_support %}<p class="small text-muted mb-2">{{ card.needs_support|map(attribute='full_name')|join(', ') }}</p>
           <a class="btn btn-outline-primary btn-sm" href="{{ url_for('teacher.interventions', academic_year=academic_year, subject=card.subject, term=card.term) }}">Plan support</a>{% endif %}
           <p class="small mt-2 mb-0"><strong>{{ card.missing|length }}</strong> of {{ card.total }} pupils have no score this term{% if card.missing %} <a href="{{ url_for('teacher.' ~ card.subject, academic_year=academic_year, term=card.term) }}">Enter them</a>{% endif %}</p>
