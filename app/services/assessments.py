@@ -1378,6 +1378,11 @@ def build_headline_report(
         query = query.options(contains_eager(result_model.pupil).contains_eager(Pupil.school_class))
         query = apply_pupil_filters(query, subgroup=subgroup, filters=filters)
         score_rows = query.all()
+        # A saved row with no score/percentage/band is a blank placeholder, not a result: don't count it (it showed as 100% Working Towards).
+        if subject == 'writing':
+            score_rows = [row for row in score_rows if row.band]
+        else:
+            score_rows = [row for row in score_rows if row.band_label or row.combined_percent is not None]
         included_result_count = len(score_rows)
         included_pupil_ids.update(row.pupil_id for row in score_rows)
         year_term_counts = defaultdict(lambda: defaultdict(lambda: {'total': 0, 'working_towards': 0, 'on_track_plus': 0, 'exceeding': 0}))
