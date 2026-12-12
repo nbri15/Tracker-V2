@@ -13,6 +13,10 @@
       <a class="nav-link text-white {% if request.endpoint == 'executive.archived_schools' %}active{% endif %}" href="{{ url_for('executive.archived_schools') }}">Archived schools</a>
       <a class="nav-link text-white {% if request.endpoint == 'executive.audit_log' %}active{% endif %}" href="{{ url_for('executive.audit_log') }}">Audit log</a>
       <a class="nav-link text-white" href="{{ url_for('auth.logout') }}">Logout</a>
+    {% elif current_user.is_cover %}
+      <div class="text-uppercase small text-white-50 mt-1 mb-1">Cover teacher</div>
+      <a class="nav-link text-white {% if request.endpoint in ['cover.home', 'cover.foundation'] %}active{% endif %}" href="{{ url_for('cover.home') }}">Foundation classes</a>
+      <a class="nav-link text-white" href="{{ url_for('auth.logout') }}">Logout</a>
     {% else %}
       <a class="nav-link text-white {% if request.endpoint in ['dashboards.teacher_dashboard', 'dashboards.admin_dashboard'] %}active{% endif %}" href="{{ url_for('dashboards.index') }}">Dashboard</a>
       <a class="nav-link text-white {% if request.endpoint in ['pupils.directory', 'pupils.profile'] %}active{% endif %}" href="{{ url_for('pupils.directory') }}">Pupils</a>

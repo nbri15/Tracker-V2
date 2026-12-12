@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Cover classes{% endblock %}
+{% set page_heading = 'Foundation subjects' %}
+
+{% block content %}
+<div class="mb-4">
+  <h3 class="h5 mb-1">Choose a class</h3>
+  <p class="text-muted mb-0">Open a class to enter Foundation judgements. Each subject column saves on its own.</p>
+</div>
+<div class="row g-3">
+  {% for school_class in classes %}
+    <div class="col-sm-6 col-lg-3">
+      <div class="card shadow-sm h-100 quick-link-card dashboard-kpi-card">
+        <div class="card-body">
+          <p class="text-muted small mb-2">Year {{ school_class.year_group }}</p>
+          <h3 class="h5">{{ school_class.name }}</h3>
+          <a href="{{ url_for('cover.foundation', class_id=school_class.id) }}" class="stretched-link text-decoration-none">Open Foundation tracker</a>
+        </div>
+      </div>
+    </div>
+  {% else %}
+    <div class="col-12"><div class="alert alert-light border">No active classes yet. Ask your school administrator.</div></div>
+  {% endfor %}
+</div>
+{% endblock %}

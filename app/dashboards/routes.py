@@ -132,6 +132,8 @@ def index():
         return redirect(url_for('executive.schools'))
     if current_user.can_manage_school:
         return redirect(url_for('dashboards.admin_dashboard'))
+    if current_user.is_cover:
+        return redirect(url_for('cover.home'))
     return redirect(url_for('dashboards.teacher_dashboard'))
 
 
