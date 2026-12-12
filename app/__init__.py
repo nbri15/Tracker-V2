@@ -72,6 +72,7 @@ def register_blueprints(app: Flask) -> None:
 
     from .assessment_workflow import assessment_bp
     from .admin import admin_bp
+    from .cover import cover_bp
     from .auth import auth_bp
     from .dashboards import dashboards_bp
     from .teacher import teacher_bp
@@ -84,6 +85,7 @@ def register_blueprints(app: Flask) -> None:
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboards_bp)
     app.register_blueprint(teacher_bp)
+    app.register_blueprint(cover_bp)
     app.register_blueprint(pupils_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(executive_bp)
