@@ -2,16 +2,23 @@
 """Safe idempotent backfill for multi-school tenancy and role split.
 
 Usage:
-  python scripts/backfill_multischool.py
+  BACKFILL_OWNER_PASSWORD='<a long private passphrase>' python scripts/backfill_multischool.py
+
+BACKFILL_OWNER_PASSWORD is only needed when the platform "owner" account does not exist yet. An
+existing owner's password is never changed by this script. No password is written in this file
+because the repository is public.
 """
 
 from __future__ import annotations
+
+import os
 
 from sqlalchemy import inspect, text
 
 from app import create_app
 from app.extensions import db
 from app.models import School, User
+from app.security import password_problem
 
 REAL_SCHOOL = {'name': 'Barrow School', 'slug': 'barrow-school', 'is_demo': False}
 DEMO_SCHOOL = {'name': 'Demo School', 'slug': 'demo-school', 'is_demo': True}
@@ -137,15 +144,23 @@ def _backfill_school_ids(barrow_id: int, demo_id: int) -> None:
             )
 
 
+def _owner_password_or_exit() -> str:
+    password = os.environ.get('BACKFILL_OWNER_PASSWORD', '')
+    problem = password_problem(password, 'owner')
+    if problem:
+        raise SystemExit(f'Set BACKFILL_OWNER_PASSWORD to a private password first. {problem} Nothing was changed.')
+    return password
+
+
 def _set_user_defaults(barrow: School, demo: School) -> None:
     owner = User.query.filter_by(username='owner').first()
     if not owner:
         owner = User(username='owner', is_active=True, is_demo=False)
+        owner.set_password(_owner_password_or_exit())
+        owner.require_password_change = True
     owner.role = 'executive_admin'
     owner.school_id = None
     owner.is_demo = False
-    owner.set_password('Owner123!')
-    owner.require_password_change = False
     if hasattr(owner, 'legacy_is_admin'):
         owner.legacy_is_admin = True
     db.session.add(owner)
@@ -186,6 +201,8 @@ def _set_user_defaults(barrow: School, demo: School) -> None:
 def main() -> None:
     app = create_app()
     with app.app_context():
+        if not User.query.filter_by(username='owner').first():
+            _owner_password_or_exit()  # check before changing anything
         barrow = _ensure_school(**REAL_SCHOOL)
         demo = _ensure_school(**DEMO_SCHOOL)
         db.session.commit()
@@ -198,7 +215,7 @@ def main() -> None:
         print('Multi-school backfill complete.')
         print(f"- Barrow School id={barrow.id}")
         print(f"- Demo School id={demo.id}")
-        print('- Executive admin: owner / Owner123!')
+        print('- Executive admin: owner (password unchanged if it already existed; otherwise the one you supplied)')
 
 
 if __name__ == '__main__':

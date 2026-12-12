@@ -66,6 +66,12 @@ class Config:
     # Maths Fundamentals is switched off unless FUNDAMENTALS_ENABLED=1 is set. Nothing is deleted.
     FUNDAMENTALS_ENABLED = _env_flag('FUNDAMENTALS_ENABLED', default=False)
     FUNDAMENTALS_TOKEN_MAX_AGE = int(os.environ.get('FUNDAMENTALS_TOKEN_MAX_AGE', '86400'))
+    # Biggest request the site accepts. Imports are limited to 5 MB each; this stops anyone sending a
+    # huge upload (to any page, including sign-in) that would fill the server's disk or memory.
+    MAX_CONTENT_LENGTH = 16 * 1024 * 1024
+    # Refuse sign-in with passwords published in the code (see app/security.py). Off for local
+    # development so the fake seed accounts keep working; always on in production.
+    BLOCK_PUBLISHED_PASSWORDS = False
 
 
 class DevelopmentConfig(Config):
@@ -85,6 +91,7 @@ class ProductionConfig(Config):
     SESSION_COOKIE_SECURE = True
     REMEMBER_COOKIE_SECURE = True
     PREFERRED_URL_SCHEME = 'https'
+    BLOCK_PUBLISHED_PASSWORDS = True
 
 
 config_by_name = {

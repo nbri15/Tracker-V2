@@ -1245,6 +1245,11 @@ def users():
                     abort(403)
                 username = request.form.get(f'username_{user.id}', '').strip()
                 class_id_raw = request.form.get(f'class_id_{user.id}', '').strip()
+                if _is_protected_peer_admin(user) and (
+                    (username and username != user.username)
+                    or (request.form.get(f'is_active_{user.id}') == 'on') != bool(user.is_active)
+                ):
+                    raise ValueError(PEER_ADMIN_MESSAGE)
                 if username and username != user.username:
                     if User.query.filter(
                         User.school_id == effective_school_id,
@@ -1272,6 +1277,8 @@ def users():
                     abort(403)
                 if user.id == current_user.id:
                     raise ValueError('You cannot delete your own account while logged in.')
+                if _is_protected_peer_admin(user):
+                    raise ValueError(PEER_ADMIN_MESSAGE)
                 if user.can_manage_school and school_scoped_query(User, User.query.filter(User.role.in_(['school_admin','admin']), User.is_active.is_(True))).count() <= 1:
                     raise ValueError('You cannot delete the last remaining active admin user.')
                 for school_class in user.classes.all():
@@ -1314,6 +1321,9 @@ def reset_user_password(user_id: int):
     require_same_school(user)
     if user.is_executive_admin:
         flash('Admin passwords cannot be reset from this page.', 'warning')
+        return redirect(url_for('admin.users'))
+    if _is_protected_peer_admin(user):
+        flash(PEER_ADMIN_MESSAGE, 'warning')
         return redirect(url_for('admin.users'))
 
     if request.method == 'POST':
@@ -1422,6 +1432,15 @@ def pupils():
 
 def _selected_school_id_for_admin_actions() -> int | None:
     return current_user.school_id if not current_user.is_executive_admin else current_school_id()
+
+
+PEER_ADMIN_MESSAGE = 'Only the Class Compass owner can change another admin account.'
+
+
+def _is_protected_peer_admin(user: User) -> bool:
+    """School admins manage teacher accounts. Other admin accounts are managed from the executive area,
+    so one school admin cannot take over or lock out another by resetting their password."""
+    return not current_user.is_executive_admin and user.id != current_user.id and user.can_manage_school
 
 
 def _require_admin_school_context(message: str = 'Select a school before downloading data.'):

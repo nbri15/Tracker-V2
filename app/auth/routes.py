@@ -13,7 +13,14 @@ from app.services import (
     get_school_working_academic_year,
     should_show_academic_year_reminder,
 )
-from app.security import PASSWORD_STAMP_SESSION_KEY, LoginThrottle, password_problem, password_stamp
+from app.security import (
+    PASSWORD_STAMP_SESSION_KEY,
+    PUBLISHED_PASSWORD_MESSAGE,
+    LoginThrottle,
+    password_problem,
+    password_stamp,
+    published_password_blocked,
+)
 from app.utils import is_demo_mode_enabled, safe_redirect_target
 
 from . import auth_bp
@@ -81,6 +88,16 @@ def login():
             ).first()
         credentials_valid = bool(user and user.is_active and user.check_password(form.password.data))
         school_active_or_exec = bool(user and (user.is_executive_admin or user.school is None or (user.school.is_active and not user.school.is_archived)))
+        if credentials_valid and published_password_blocked(
+            user,
+            form.password.data,
+            block_enabled=current_app.config.get('BLOCK_PUBLISHED_PASSWORDS', False),
+            demo_mode=is_demo_mode_enabled(),
+        ):
+            throttle.record_failure(client_ip, throttle_account)
+            current_app.logger.warning('Refused sign-in for user id %s: publicly known password.', user.id)
+            flash(PUBLISHED_PASSWORD_MESSAGE, 'danger')
+            return render_template('auth/login.html', form=form), 403
         if credentials_valid and school_active_or_exec:
             throttle.record_success(client_ip, throttle_account)
             forget_selected_academic_year()
