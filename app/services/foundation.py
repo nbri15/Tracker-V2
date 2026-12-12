@@ -109,12 +109,16 @@ def build_foundation_summary(rows: list[dict]) -> dict:
     return {'overall': judgement_counter, 'by_subject': subject_summary}
 
 
-def save_foundation_results(pupils: list[Pupil], academic_year: str, half_term: str, form_data, user_id: int | None = None) -> None:
+def save_foundation_results(pupils: list[Pupil], academic_year: str, half_term: str, form_data, user_id: int | None = None, only_subject: str | None = None) -> None:
+    """Save Foundation judgements. With ``only_subject`` just that subject's column is saved and every
+    other subject is left exactly as it was (so unsaved "On Track" starting values never count)."""
+    if only_subject is not None and only_subject not in dict(FOUNDATION_SUBJECTS):
+        raise FoundationValidationError('Choose a valid subject to save.')
     pupil_ids = [pupil.id for pupil in pupils]
     if not pupil_ids:
         return
 
-    subject_keys = [subject_key for subject_key, _label in FOUNDATION_SUBJECTS]
+    subject_keys = [only_subject] if only_subject else [subject_key for subject_key, _label in FOUNDATION_SUBJECTS]
     existing_rows = (
         FoundationResult.query.filter(
             FoundationResult.pupil_id.in_(pupil_ids),
@@ -127,7 +131,7 @@ def save_foundation_results(pupils: list[Pupil], academic_year: str, half_term: 
 
     valid_judgements = {value for value, _label in FOUNDATION_JUDGEMENTS}
     for pupil in pupils:
-        for subject_key, _subject_label in FOUNDATION_SUBJECTS:
+        for subject_key in subject_keys:
             judgement = (form_data.get(f'judgement_{pupil.id}_{subject_key}', '') or '').strip()
             note = (form_data.get(f'note_{pupil.id}_{subject_key}', '') or '').strip()
             if judgement not in valid_judgements:
