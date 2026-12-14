@@ -1,0 +1,59 @@
+{# Phonics test settings, shared by the teacher and admin phonics pages.
+   Needs: columns (every test, including ones not in use), school_class, academic_year, sort_state. #}
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-white"><strong>Phonics tests</strong></div>
+  <div class="card-body">
+    <p class="small text-muted mb-3">
+      These tests are shared by every Year {{ school_class.year_group }} class. Untick <strong>Use</strong> for any test you don't do:
+      it disappears from the score table and any scores already entered are kept. <strong>Remove</strong> deletes a test
+      that has no scores (a test that has scores is hidden instead).
+    </p>
+
+    <form method="post" id="phonics-remove-test">
+      <input type="hidden" name="action" value="remove_column">
+      <input type="hidden" name="academic_year" value="{{ academic_year }}">
+      <input type="hidden" name="sort" value="{{ sort_state.column }}">
+      <input type="hidden" name="direction" value="{{ sort_state.direction }}">
+    </form>
+
+    <form method="post">
+      <input type="hidden" name="action" value="save_columns">
+      <input type="hidden" name="academic_year" value="{{ academic_year }}">
+      <input type="hidden" name="sort" value="{{ sort_state.column }}">
+      <input type="hidden" name="direction" value="{{ sort_state.direction }}">
+      {% for column in columns %}
+        <div class="row g-2 align-items-end mb-2">
+          <div class="col-8 col-md-4 col-xl-3">
+            <label class="form-label{% if not loop.first %} visually-hidden{% endif %}" for="column_name_{{ column.id }}">Test name</label>
+            <input type="text" class="form-control form-control-sm compact-input" id="column_name_{{ column.id }}" name="column_name_{{ column.id }}" value="{{ column.name }}" maxlength="120" required>
+          </div>
+          <div class="col-4 col-md-2 col-xl-1">
+            <label class="form-label{% if not loop.first %} visually-hidden{% endif %}" for="display_order_{{ column.id }}">Order</label>
+            <input type="number" class="form-control form-control-sm compact-input" id="display_order_{{ column.id }}" name="display_order_{{ column.id }}" value="{{ column.display_order }}">
+          </div>
+          <div class="col-auto">
+            <div class="form-check mb-1">
+              <input class="form-check-input" type="checkbox" id="is_active_{{ column.id }}" name="is_active_{{ column.id }}" {% if column.is_active %}checked{% endif %}>
+              <label class="form-check-label" for="is_active_{{ column.id }}">Use</label>
+            </div>
+          </div>
+          <div class="col-auto">
+            <button type="submit" form="phonics-remove-test" name="column_id" value="{{ column.id }}" class="btn btn-outline-danger btn-sm touch-button" data-confirm="Remove {{ column.name }} for every Year {{ school_class.year_group }} class? If it already has scores it will be hidden instead and the scores kept.">Remove</button>
+          </div>
+          {% if not column.is_active %}<div class="col-auto pb-1"><span class="badge text-bg-secondary">Not in use</span></div>{% endif %}
+        </div>
+      {% endfor %}
+      <div class="text-end"><button class="btn btn-outline-primary btn-sm touch-button">Save tests</button></div>
+    </form>
+    <hr>
+    <form method="post" class="row g-2 align-items-end">
+      <input type="hidden" name="action" value="add_column">
+      <input type="hidden" name="academic_year" value="{{ academic_year }}">
+      <input type="hidden" name="sort" value="{{ sort_state.column }}">
+      <input type="hidden" name="direction" value="{{ sort_state.direction }}">
+      <div class="col-8 col-md-4"><label class="form-label" for="new_column_name">New test name</label><input type="text" class="form-control form-control-sm compact-input" id="new_column_name" name="new_column_name" maxlength="120" placeholder="e.g. PSC Practice 1"></div>
+      <div class="col-4 col-md-2"><label class="form-label" for="new_column_order">Order</label><input type="number" class="form-control form-control-sm compact-input" id="new_column_order" name="new_column_order" placeholder="Optional"></div>
+      <div class="col-md-2"><button class="btn btn-outline-secondary btn-sm touch-button">Add test</button></div>
+    </form>
+  </div>
+</div>

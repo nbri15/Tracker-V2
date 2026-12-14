@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from sqlalchemy.exc import IntegrityError
+
 from app.extensions import db
 from app.models import Pupil, TimesTableScore, TimesTableTestColumn
 from app.utils import current_school_id
@@ -41,7 +43,12 @@ def ensure_times_tables_columns(year_group: int, school_id: int | None = None) -
                 is_active=True,
             )
         )
-    db.session.flush()
+    # Commit now: if the new tests were only flushed, a page view would roll them back and PostgreSQL
+    # would give them different ids next time, so the first save would miss every score typed in.
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()  # created by someone else at the same moment
     query = TimesTableTestColumn.query.filter_by(year_group=year_group)
     if effective_school_id is not None:
         query = query.filter(TimesTableTestColumn.school_id == effective_school_id)
@@ -156,7 +163,10 @@ def save_times_tables_scores(pupils: list[Pupil], columns: list[TimesTableTestCo
 
     for pupil in pupils:
         for column in columns:
-            score = _parse_score(form_data.get(f'score_{pupil.id}_{column.id}', ''), pupil, column)
+            field = f'score_{pupil.id}_{column.id}'
+            if field not in form_data:
+                continue  # hidden test or not on the submitted page: keep whatever is saved
+            score = _parse_score(form_data.get(field, ''), pupil, column)
             existing = existing_lookup.get((pupil.id, column.id))
             if score is None:
                 if existing:

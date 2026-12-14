@@ -49,30 +49,7 @@
   </div>
 </div>
 
-<div class="card shadow-sm mb-4"><div class="card-header bg-white"><strong>Phonics test columns</strong></div><div class="card-body">
-  <form method="post" class="form-grid">
-    <input type="hidden" name="action" value="save_columns">
-    <input type="hidden" name="academic_year" value="{{ academic_year }}">
-    <input type="hidden" name="sort" value="{{ sort_state.column }}">
-    <input type="hidden" name="direction" value="{{ sort_state.direction }}">
-    {% for column in columns %}
-      <div class="col-md-4 col-xl-3"><label class="form-label">Name</label><input type="text" class="form-control form-control-sm" name="column_name_{{ column.id }}" value="{{ column.name }}"></div>
-      <div class="col-md-2 col-xl-1"><label class="form-label">Order</label><input type="number" class="form-control form-control-sm" name="display_order_{{ column.id }}" value="{{ column.display_order }}"></div>
-      <div class="col-md-2 col-xl-1"><label class="form-label d-block">Active</label><input class="form-check-input mt-2" type="checkbox" name="is_active_{{ column.id }}" {% if column.is_active %}checked{% endif %}></div>
-    {% endfor %}
-    <div class="form-actions justify-content-end"><button class="btn btn-outline-primary btn-sm">Save columns</button></div>
-  </form>
-  <hr>
-  <form method="post" class="form-grid">
-    <input type="hidden" name="action" value="add_column">
-    <input type="hidden" name="academic_year" value="{{ academic_year }}">
-    <input type="hidden" name="sort" value="{{ sort_state.column }}">
-    <input type="hidden" name="direction" value="{{ sort_state.direction }}">
-    <div class="col-md-4"><label class="form-label">New column name</label><input type="text" class="form-control form-control-sm" name="new_column_name"></div>
-    <div class="col-md-2"><label class="form-label">Order</label><input type="number" class="form-control form-control-sm" name="new_column_order"></div>
-    <div class="col-md-2"><button class="btn btn-outline-secondary btn-sm">Add column</button></div>
-  </form>
-</div></div>
+{% include 'partials/phonics_test_settings.html' %}
 
 <div class="card shadow-sm" id="admin-phonics-export"><div class="card-header bg-white d-flex justify-content-between align-items-center"><strong>Phonics scores</strong><div class="d-flex align-items-center gap-2"><span class="small text-muted">{{ rows|length }} pupils</span><button type="button" class="btn btn-outline-secondary btn-sm js-download-pdf" data-pdf-target="#admin-phonics-export" data-pdf-filename="admin-phonics-{{ school_class.name|replace(' ', '-') }}-{{ academic_year }}.pdf">Download PDF</button></div></div><div class="card-body p-0">
   <form method="post">
@@ -88,6 +65,9 @@
         {% else %}
           <tr><td colspan="99" class="text-center py-4 text-muted">No pupils match current filters.</td></tr>
         {% endfor %}
+        {% if rows and not (columns|selectattr('is_active')|list) %}
+          <tr><td colspan="99" class="text-center py-4 text-muted">No tests are in use. Tick <strong>Use</strong> next to a test above and press Save tests.</td></tr>
+        {% endif %}
       </tbody></table>
     </div>
     <div class="px-3 py-3 text-end border-top bg-light-subtle"><button class="btn btn-success btn-sm">Save phonics scores</button></div>
