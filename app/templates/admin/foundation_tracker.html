@@ -29,6 +29,10 @@
   </form>
 </div></div>
 
+{% with extra_hidden = {'class_id': school_class.id, 'pupil_status': filters.pupil_status, 'gender': filters.gender, 'pupil_premium': filters.pupil_premium, 'laps': filters.laps, 'service_child': filters.service_child, 'search': filters.search} %}
+{% include 'partials/foundation_subject_menu.html' %}
+{% endwith %}
+
 <div class="row g-3 mb-3">
   <div class="col-md-3"><div class="card admin-mini-stat"><div class="card-body py-2"><div class="small text-muted">WT</div><div class="h5 mb-0 text-danger">{{ summary.overall['Working Towards'] }}</div></div></div></div>
   <div class="col-md-3"><div class="card admin-mini-stat"><div class="card-body py-2"><div class="small text-muted">OT</div><div class="h5 mb-0 text-success">{{ summary.overall['On Track'] }}</div></div></div></div>
@@ -49,7 +53,7 @@
     <input type="hidden" name="search" value="{{ filters.search }}">
     <div class="px-3 py-3 text-end"><button class="btn btn-success btn-sm">Quick save Foundation judgements</button></div>
     <div class="table-responsive spreadsheet-wrap"><table class="table table-sm table-hover align-middle mb-0 spreadsheet-table foundation-table"><thead class="table-light sticky-top"><tr><th class="sticky-col foundation-name-col">Pupil</th>{% for subject_key, subject_label in subjects %}<th class="foundation-subject-col">{{ subject_label }}</th>{% endfor %}</tr></thead><tbody>
-      {% for row in rows %}<tr><td class="sticky-col foundation-name-col"><div class="fw-semibold">{{ row.pupil.full_name }}</div><div class="small text-muted">{{ row.pupil.gender }}{% if row.pupil.pupil_premium %} · PP{% endif %}{% if row.pupil.laps %} · LAPS{% endif %}{% if row.pupil.service_child %} · Service{% endif %}</div></td>{% for subject_key, _subject_label in subjects %}{% set judgement = row.judgements[subject_key] %}<td class="{{ judgement_themes.get(judgement, '') }}"><select name="judgement_{{ row.pupil.id }}_{{ subject_key }}" class="form-select form-select-sm">{% for value, label in judgement_choices %}<option value="{{ value }}" {% if value == judgement %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></td>{% endfor %}</tr>{% else %}<tr><td colspan="99" class="text-center py-4 text-muted">No pupils match current filters.</td></tr>{% endfor %}
+      {% for row in rows %}<tr><td class="sticky-col foundation-name-col"><div class="fw-semibold">{{ row.pupil.full_name }}</div><div class="small text-muted">{{ row.pupil.gender }}{% if row.pupil.pupil_premium %} · PP{% endif %}{% if row.pupil.laps %} · LAPS{% endif %}{% if row.pupil.service_child %} · Service{% endif %}</div></td>{% for subject_key, _subject_label in subjects %}{% set judgement = row.judgements[subject_key] %}<td class="{{ judgement_themes.get(judgement, '') }}"><select name="judgement_{{ row.pupil.id }}_{{ subject_key }}" class="form-select form-select-sm">{% for value, label in judgement_choices %}<option value="{{ value }}" {% if value == judgement %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></td>{% endfor %}</tr>{% else %}<tr><td colspan="99" class="text-center py-4 text-muted">No pupils match current filters.</td></tr>{% endfor %}{% if rows and not subjects %}<tr><td colspan="99" class="text-center py-4 text-muted">No subjects are ticked for this half term. Tick them in <strong>Subjects taught</strong> above.</td></tr>{% endif %}
     </tbody></table></div>
     <div class="px-3 py-3 text-end border-top bg-light-subtle"><button class="btn btn-success btn-sm">Quick save Foundation judgements</button></div>
   </form>

@@ -11,6 +11,17 @@ window.fetch = (input, init = {}) => {
   return nativeFetch(input, init);
 };
 
+// Buttons with data-confirm="..." ask before they submit. The message lives in an ordinary
+// attribute (never inside inline JavaScript), so a pupil name such as O'Brien is shown as text
+// and can never run as code.
+document.addEventListener('click', (event) => {
+  const trigger = event.target.closest('[data-confirm]');
+  if (trigger && !window.confirm(trigger.dataset.confirm)) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+});
+
 document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('form').forEach((form) => {
     if ((form.method || 'get').toLowerCase() !== 'post' || form.querySelector('input[name="csrf_token"]')) return;

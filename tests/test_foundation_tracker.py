@@ -92,19 +92,27 @@ def test_pressing_save_stores_every_box_and_only_then_counts_it(world):  # noqa:
     assert stats == ['1', str(total - 1), '0', '0']
 
 
-def test_not_assessed_is_still_available_and_saves_nothing(world):  # noqa: F811
+def test_not_assessed_is_remembered_and_never_turns_back_into_on_track(world):  # noqa: F811
+    """Teacher feedback: boxes set to Not assessed went back to On Track after the next save."""
     app, ids = world
     client = app.test_client(); login(client, ids['teacher'])
     form = _form_for_everyone(ids)
     form[f'judgement_{ids["pupils"][0]}_music'] = ''
     client.post(URL, data=form)
     with app.app_context():
-        assert FoundationResult.query.filter_by(pupil_id=ids['pupils'][0], subject='music').count() == 0
-        assert FoundationResult.query.filter_by(pupil_id=ids['pupils'][1], subject='music').count() == 1
-    # Not assessed is a real choice, but a box with nothing saved starts at On Track again (grey, uncounted).
+        record = FoundationResult.query.filter_by(pupil_id=ids['pupils'][0], subject='music').one()
+        assert record.judgement is None
+        assert FoundationResult.query.filter_by(pupil_id=ids['pupils'][1], subject='music').one().judgement == 'On Track'
     tag, options = _select(_page(client), ids['pupils'][0], 'music')
-    assert '>Not assessed<' in options
-    assert 'is-default-value' in tag
+    assert 'is-default-value' not in tag
+    assert _selected(_page(client), ids['pupils'][0], 'music') == ''
+    # Saving the page again (as a teacher would after changing another subject) keeps it Not assessed.
+    form = _form_for_everyone(ids)
+    form[f'judgement_{ids["pupils"][0]}_music'] = ''
+    form[f'judgement_{ids["pupils"][1]}_art'] = 'Exceeding'
+    client.post(URL, data=form)
+    with app.app_context():
+        assert FoundationResult.query.filter_by(pupil_id=ids['pupils'][0], subject='music').one().judgement is None
 
 
 def test_previous_half_term_is_shown_as_a_hint_but_not_used_as_the_starting_value(world):  # noqa: F811

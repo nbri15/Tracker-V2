@@ -267,7 +267,7 @@
                 {% for half_term in year_block.half_terms %}
                   <li class="list-group-item px-0">
                     <div class="small fw-semibold">{{ half_term.half_term_label }}</div>
-                    <div class="small text-muted">{% for subject, judgement in half_term.subjects.items() %}{{ subject|replace('_', ' ')|title }}: {{ judgement or '—' }}{% if not loop.last %} · {% endif %}{% endfor %}</div>
+                    <div class="small text-muted">{% for subject, judgement in half_term.subjects.items() %}{{ subject }}: {{ judgement or 'Not assessed' }}{% if not loop.last %} · {% endif %}{% endfor %}</div>
                   </li>
                 {% endfor %}
               </ul>

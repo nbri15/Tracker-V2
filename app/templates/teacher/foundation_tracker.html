@@ -30,6 +30,8 @@
   </form>
 </div></div>
 
+{% include 'partials/foundation_subject_menu.html' %}
+
 <div class="row g-3 mb-3">
   <div class="col-md-3"><div class="card admin-mini-stat"><div class="card-body py-2"><div class="small text-muted">WT</div><div class="h5 mb-0 text-danger">{{ summary.overall['Working Towards'] }}</div></div></div></div>
   <div class="col-md-3"><div class="card admin-mini-stat"><div class="card-body py-2"><div class="small text-muted">OT</div><div class="h5 mb-0 text-success">{{ summary.overall['On Track'] }}</div></div></div></div>
@@ -61,6 +63,9 @@
       {% else %}
         <tr><td colspan="99" class="text-center py-4 text-muted">No pupils match current filters.</td></tr>
       {% endfor %}
+      {% if rows and not subjects %}
+        <tr><td colspan="99" class="text-center py-4 text-muted">No subjects are ticked for this half term. Tick them in <strong>Subjects taught</strong> above.</td></tr>
+      {% endif %}
     </tbody></table></div>
     <div class="px-3 py-3 text-end border-top bg-light-subtle"><button class="btn btn-success btn-sm touch-button">Quick save Foundation judgements</button></div>
   </form>

@@ -54,6 +54,7 @@ from app.services import (
     get_current_term,
     get_class_pupil_query,
     get_foundation_half_term,
+    get_foundation_subject_plan,
     get_gender_filter_options,
     get_latest_previous_assessment,
     get_next_sort_direction,
@@ -74,6 +75,7 @@ from app.services import (
     resolve_subject_band_label,
     save_reception_tracker_entries,
     save_foundation_results,
+    save_foundation_subject_plan,
     save_gap_scores,
     sync_gap_totals_to_subject_results,
     save_phonics_columns,
@@ -287,9 +289,18 @@ def foundation():
     if request.method == 'POST':
         half_term = get_foundation_half_term(request.form.get('half_term'))
         try:
-            save_foundation_results(pupils, academic_year, half_term, request.form, user_id=current_user.id)
-            db.session.commit()
-            flash('Foundation judgements saved.', 'success')
+            if request.form.get('action') == 'save_subjects':
+                cleared = save_foundation_subject_plan(school_class, academic_year, half_term, request.form, user_id=current_user.id)
+                db.session.commit()
+                message = 'Subjects for this half term saved.'
+                if cleared:
+                    message += f' Judgements for {", ".join(cleared)} were cleared for this half term.'
+                flash(message, 'success')
+            else:
+                plan = get_foundation_subject_plan(school_class, academic_year, half_term, [pupil.id for pupil in pupils])
+                save_foundation_results(pupils, academic_year, half_term, request.form, user_id=current_user.id, subject_keys=plan['subject_keys'])
+                db.session.commit()
+                flash('Foundation judgements saved.', 'success')
             return redirect(
                 url_for(
                     'teacher.foundation',
@@ -306,8 +317,9 @@ def foundation():
             db.session.rollback()
             flash(f'Foundation changes could not be saved: {exc}', 'danger')
 
-    rows = build_foundation_tracker_rows(pupils, academic_year, half_term)
-    summary = build_foundation_summary(rows)
+    subject_plan = get_foundation_subject_plan(school_class, academic_year, half_term, [pupil.id for pupil in pupils])
+    rows = build_foundation_tracker_rows(pupils, academic_year, half_term, subject_plan['subject_keys'])
+    summary = build_foundation_summary(rows, subject_plan['subject_keys'])
     return render_template(
         'teacher/foundation_tracker.html',
         school_class=school_class,
@@ -318,7 +330,9 @@ def foundation():
         academic_year_options=build_academic_year_options(academic_year),
         half_terms=FOUNDATION_HALF_TERMS,
         selected_half_term=half_term,
-        subjects=FOUNDATION_SUBJECTS,
+        subjects=[item for item in FOUNDATION_SUBJECTS if item[0] in subject_plan['subject_keys']],
+        all_subjects=FOUNDATION_SUBJECTS,
+        subject_plan=subject_plan,
         default_judgement=FOUNDATION_DEFAULT_JUDGEMENT,
         judgement_choices=FOUNDATION_JUDGEMENTS,
         judgement_themes=FOUNDATION_JUDGEMENT_THEMES,
