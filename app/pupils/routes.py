@@ -552,9 +552,12 @@ def _half_term_label(half_term: str) -> str:
 
 
 def _build_foundation_history(rows: list[FoundationResult]) -> list[dict]:
+    from app.services.foundation import FOUNDATION_SUBJECTS
+
+    labels = dict(FOUNDATION_SUBJECTS)
     grouped = defaultdict(lambda: defaultdict(dict))
-    for row in rows:
-        grouped[row.academic_year][row.half_term][row.subject] = row.judgement
+    for row in sorted(rows, key=lambda item: [key for key, _label in FOUNDATION_SUBJECTS].index(item.subject) if item.subject in labels else 99):
+        grouped[row.academic_year][row.half_term][labels.get(row.subject, row.subject.replace('_', ' ').title())] = row.judgement
 
     ordered = []
     for academic_year in sorted(grouped.keys(), reverse=True):
@@ -577,13 +580,16 @@ def _build_foundation_history(rows: list[FoundationResult]) -> list[dict]:
 
 
 def _latest_foundation_by_subject(rows: list[FoundationResult]) -> list[dict]:
+    from app.services.foundation import FOUNDATION_SUBJECTS
+
+    labels = dict(FOUNDATION_SUBJECTS)
     latest_by_subject = {}
     for row in sorted(rows, key=lambda item: (item.academic_year, _half_term_rank(item.half_term), item.updated_at), reverse=True):
-        if row.subject not in latest_by_subject:
+        if row.judgement and row.subject not in latest_by_subject:  # "Not assessed" never hides a real judgement
             latest_by_subject[row.subject] = row
     return [
         {
-            'subject': key.replace('_', ' ').upper() if key == 're' else key.replace('_', ' ').title(),
+            'subject': labels.get(key, key.replace('_', ' ').title()),
             'judgement': value.judgement,
             'half_term': _half_term_label(value.half_term),
             'academic_year': value.academic_year,

@@ -303,3 +303,33 @@ class FoundationResult(db.Model):
 
     def __repr__(self) -> str:
         return f'<FoundationResult pupil={self.pupil_id} {self.subject} {self.half_term}>'
+
+
+class FoundationSubjectPlan(db.Model):
+    """Which Foundation subjects a class is teaching in one half term (the tick list on the Foundation page).
+
+    ``subjects`` holds the ticked subject keys separated by commas. Subjects that are not ticked are hidden
+    from the Foundation grid for that half term, so they are never marked On Track by default.
+    """
+
+    __tablename__ = 'foundation_subject_plans'
+    __table_args__ = (
+        db.UniqueConstraint('school_id', 'class_id', 'academic_year', 'half_term', name='uq_foundation_subject_plan_scope'),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    school_id = db.Column(db.Integer, db.ForeignKey('schools.id'), nullable=False, index=True)
+    class_id = db.Column(db.Integer, db.ForeignKey('school_classes.id', ondelete='CASCADE'), nullable=False, index=True)
+    academic_year = db.Column(db.String(20), nullable=False)
+    half_term = db.Column(db.String(20), nullable=False)
+    subjects = db.Column(db.Text, nullable=False, default='')
+    # Deleting a user just forgets who last saved the menu.
+    updated_by_user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    updated_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+    @property
+    def subject_keys(self) -> list[str]:
+        return [key for key in (self.subjects or '').split(',') if key]
+
+    def __repr__(self) -> str:
+        return f'<FoundationSubjectPlan class={self.class_id} {self.academic_year} {self.half_term}>'

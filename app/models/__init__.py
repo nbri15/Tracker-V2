@@ -3,6 +3,7 @@
 from .assessment import (
     AssessmentSetting,
     FoundationResult,
+    FoundationSubjectPlan,
     GapQuestion,
     GapScore,
     GapTemplate,
@@ -36,6 +37,7 @@ __all__ = [
     'AuditLog',
     'AssessmentSetting',
     'FoundationResult',
+    'FoundationSubjectPlan',
     'FundamentalLevel',
     'FundamentalPupilAttempt',
     'FundamentalQuestion',

@@ -76,6 +76,7 @@ from app.models import (
     AcademicYear,
     AssessmentSetting,
     FoundationResult,
+    FoundationSubjectPlan,
     FundamentalPupilAttempt,
     FundamentalResponse,
     GapScore,
@@ -156,6 +157,7 @@ from app.services import (
     get_school_working_academic_year,
     get_selected_academic_year,
     get_foundation_half_term,
+    get_foundation_subject_plan,
     get_gender_filter_options,
     get_next_sort_direction,
     get_history_rows,
@@ -188,6 +190,7 @@ from app.services import (
     sort_times_tables_tracker_rows,
     save_reception_tracker_entries,
     save_foundation_results,
+    save_foundation_subject_plan,
     save_sats_tab,
     set_tracker_mode,
     snapshot_pupil_history,
@@ -783,6 +786,7 @@ def classes():
                     raise ValueError('This class has pupils or linked data. Archive it instead.')
                 class_name = school_class.name
                 log_audit_event('class_deleted', 'class', school_class.id, school_id=school_class.school_id, details=f'name={class_name}')
+                FoundationSubjectPlan.query.filter_by(class_id=school_class.id, school_id=school_class.school_id).delete(synchronize_session=False)
                 db.session.delete(school_class)
                 current_app.logger.info('Class action: hard_deleted class_id=%s school_id=%s', school_class.id, school_class.school_id)
                 flash(f'Deleted empty class {class_name}.', 'success')
@@ -1101,9 +1105,18 @@ def foundation_tracker():
     if request.method == 'POST':
         half_term = get_foundation_half_term(request.form.get('half_term'))
         try:
-            save_foundation_results(pupils, academic_year, half_term, request.form, user_id=current_user.id)
-            db.session.commit()
-            flash('Foundation judgements saved.', 'success')
+            if request.form.get('action') == 'save_subjects':
+                cleared = save_foundation_subject_plan(school_class, academic_year, half_term, request.form, user_id=current_user.id)
+                db.session.commit()
+                message = 'Subjects for this half term saved.'
+                if cleared:
+                    message += f' Judgements for {", ".join(cleared)} were cleared for this half term.'
+                flash(message, 'success')
+            else:
+                plan = get_foundation_subject_plan(school_class, academic_year, half_term, [pupil.id for pupil in pupils])
+                save_foundation_results(pupils, academic_year, half_term, request.form, user_id=current_user.id, subject_keys=plan['subject_keys'])
+                db.session.commit()
+                flash('Foundation judgements saved.', 'success')
             return redirect(
                 url_for(
                     'admin.foundation_tracker',
@@ -1122,8 +1135,9 @@ def foundation_tracker():
             db.session.rollback()
             flash(f'Foundation changes could not be saved: {exc}', 'danger')
 
-    rows = build_foundation_tracker_rows(pupils, academic_year, half_term)
-    summary = build_foundation_summary(rows)
+    subject_plan = get_foundation_subject_plan(school_class, academic_year, half_term, [pupil.id for pupil in pupils])
+    rows = build_foundation_tracker_rows(pupils, academic_year, half_term, subject_plan['subject_keys'])
+    summary = build_foundation_summary(rows, subject_plan['subject_keys'])
     return render_template(
         'admin/foundation_tracker.html',
         school_class=school_class,
@@ -1134,7 +1148,9 @@ def foundation_tracker():
         academic_year_options=build_academic_year_options(academic_year),
         half_terms=FOUNDATION_HALF_TERMS,
         selected_half_term=half_term,
-        subjects=FOUNDATION_SUBJECTS,
+        subjects=[item for item in FOUNDATION_SUBJECTS if item[0] in subject_plan['subject_keys']],
+        all_subjects=FOUNDATION_SUBJECTS,
+        subject_plan=subject_plan,
         judgement_choices=FOUNDATION_JUDGEMENTS,
         judgement_themes=FOUNDATION_JUDGEMENT_THEMES,
         filters=filters,
