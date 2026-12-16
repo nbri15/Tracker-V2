@@ -491,10 +491,10 @@ def interventions():
         Intervention.subject == subject, Intervention.term == term,
         Intervention.academic_year == academic_year,
         Pupil.class_id == school_class.id, Pupil.school_id == school_class.school_id,
-        Pupil.is_active.is_(True), Pupil.is_demo == school_class.is_demo)
+        Pupil.is_active.is_(True))
     pupils_query = get_class_pupil_query(school_class, academic_year).filter(
         Pupil.class_id == school_class.id, Pupil.school_id == school_class.school_id,
-        Pupil.is_active.is_(True), Pupil.is_demo == school_class.is_demo)
+        Pupil.is_active.is_(True))
     # Reading the page is deliberately read-only, including historical years.
     if request.method == 'POST':
         action = request.form.get('action', '')
@@ -584,7 +584,7 @@ def interventions_quick_save():
         return {'ok': False}, 400
     record = Intervention.query.join(Intervention.pupil).filter(Intervention.id == record_id,
         Pupil.class_id == school_class.id, Pupil.school_id == school_class.school_id,
-        Pupil.is_active.is_(True), Pupil.is_demo == school_class.is_demo).first()
+        Pupil.is_active.is_(True)).first()
     if not record:
         return {'ok': False}, 404
     field, value = data.get('field'), data.get('value')

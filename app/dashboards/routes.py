@@ -162,8 +162,6 @@ def teacher_dashboard():
             Intervention.academic_year == academic_year,
             Pupil.class_id == school_class.id,
             Pupil.is_active.is_(True),
-            Pupil.is_demo.is_(school_class.is_demo),
-            Intervention.is_demo.is_(school_class.is_demo),
         )
         .options(joinedload(Intervention.pupil))
         .order_by(Pupil.last_name, Pupil.first_name)
@@ -248,7 +246,7 @@ def admin_dashboard():
     class_rows = build_class_overview_rows(classes, academic_year, filters=pupil_filters, term=term_filter)
     class_rows = sort_class_rows(class_rows, sort)
     subject_cards = build_subject_overview_cards(class_rows)
-    teacher_options = school_scoped_query(User, User.query.filter_by(role='teacher', is_active=True, is_demo=current_user.is_demo)).order_by(User.username).all()
+    teacher_options = school_scoped_query(User, User.query.filter_by(role='teacher', is_active=True)).order_by(User.username).all()
     class_options = demo_filter_classes(SchoolClass.query.filter_by(is_active=True)).order_by(SchoolClass.year_group, SchoolClass.name).all()
     year6_overview = {}
     entry_progress = None
@@ -275,7 +273,7 @@ def admin_dashboard():
         'term_label': 'All terms' if term == 'All' else term,
         'total_pupils': demo_filter_pupils(Pupil.query.filter_by(is_active=True)).count(),
         'total_classes': demo_filter_classes(SchoolClass.query.filter_by(is_active=True)).count(),
-        'teacher_count': school_scoped_query(User, User.query.filter_by(role='teacher', is_active=True, is_demo=current_user.is_demo)).count(),
+        'teacher_count': school_scoped_query(User, User.query.filter_by(role='teacher', is_active=True)).count(),
         'filtered_pupil_total': sum(row['pupil_count'] for row in class_rows) + (sats_summary['pupil_total'] if sats_summary else 0),
         'filtered_class_count': len(class_rows) + (len(sats_summary['classes']) if sats_summary else 0),
         'class_rows': class_rows,

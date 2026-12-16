@@ -19,7 +19,7 @@
       {% if config.get('FUNDAMENTALS_ENABLED') %}<a class="nav-link text-white {% if request.endpoint and request.endpoint.startswith('fundamentals.') %}active{% endif %}" href="{{ url_for('fundamentals.home') }}">Maths Fundamentals</a>{% endif %}
 
       {% if current_user.is_teacher %}
-        {% set assigned_class = current_user.classes.filter_by(is_active=True, is_demo=current_user.is_demo).order_by('year_group', 'name').first() %}
+        {% set assigned_class = current_user.classes.filter_by(is_active=True).order_by('year_group', 'name').first() %}
         {% set is_reception_teacher = assigned_class and assigned_class.year_group == 0 %}
         <div class="text-uppercase small text-white-50 mt-3 mb-1">Teacher area</div>
         {% if is_reception_teacher %}
@@ -38,7 +38,7 @@
           {% endif %}
           <a class="nav-link text-white {% if request.endpoint == 'teacher.interventions' %}active{% endif %}" href="{{ url_for('teacher.interventions') }}">Interventions</a>
           <a class="nav-link text-white {% if request.endpoint == 'dashboards.class_year_overview' %}active{% endif %}" href="{{ url_for('dashboards.class_year_overview') }}">Class yearly overview</a>
-          {% if current_user.classes.filter_by(is_active=True, year_group=6, is_demo=current_user.is_demo).first() %}
+          {% if current_user.classes.filter_by(is_active=True, year_group=6).first() %}
             <a class="nav-link text-white {% if request.endpoint in ['teacher.sats_tracker','dashboards.sats_simple'] %}active{% endif %}" href="{{ url_for('dashboards.sats_simple') }}">Year 6 SATs / mode</a>
           {% endif %}
         {% endif %}

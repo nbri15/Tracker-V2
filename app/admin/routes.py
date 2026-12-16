@@ -291,7 +291,7 @@ def _teacher_options():
     school_id = _selected_school_id_for_admin_actions()
     if school_id is None:
         return []
-    teachers = User.query.filter_by(school_id=school_id, role='teacher', is_demo=is_demo_user()).all()
+    teachers = User.query.filter_by(school_id=school_id, role='teacher').all()
     return sort_teacher_accounts(teachers)
 
 
@@ -680,7 +680,7 @@ def _resolve_class_teacher(teacher_id_raw: str, school_id: int) -> int | None:
     if not teacher_id_raw:
         return None
     teacher = User.query.filter_by(id=int(teacher_id_raw), school_id=school_id, role='teacher', is_active=True).first()
-    if teacher is None or teacher.is_demo != is_demo_user():
+    if teacher is None:
         raise ValueError('Choose an active teacher from this school.')
     return teacher.id
 
@@ -730,7 +730,7 @@ def classes():
                 school_class = SchoolClass(name=name, year_group=year_group, school_id=effective_school_id)
                 school_class.teacher_id = _resolve_class_teacher(teacher_id_raw, effective_school_id)
                 school_class.is_active = True
-                school_class.is_demo = current_user.is_demo
+                school_class.is_demo = is_demo_user()
                 db.session.add(school_class)
                 flash(f'Created class {name}.', 'success')
             elif action == 'update_class':
@@ -1776,7 +1776,7 @@ def interventions():
     if school_id is None:
         flash('Select a school before viewing interventions.', 'warning')
         return redirect(url_for('admin.classes'))
-    query = Intervention.query.join(Intervention.pupil).filter(Pupil.school_id == school_id, Pupil.is_demo.is_(is_demo_user()), Intervention.is_demo.is_(is_demo_user()))
+    query = Intervention.query.join(Intervention.pupil).filter(Pupil.school_id == school_id)
     query = query.filter(Intervention.academic_year == academic_year)
     try:
         query = build_intervention_filters(query, year_group=year_group, class_id=class_id, subject=subject, status=status, term=term, programme_id=programme_id, pupil_premium=pupil_premium, send=send)
@@ -2049,7 +2049,7 @@ def imports():
     summary = None
     selected_import_type = 'combined'
     overview = {
-        'teachers': school_scoped_query(User, User.query.filter_by(role='teacher', is_demo=current_user.is_demo)).count(),
+        'teachers': school_scoped_query(User, User.query.filter_by(role='teacher')).count(),
         'classes': demo_filter_classes(SchoolClass.query).count(),
         'pupils': demo_filter_pupils(Pupil.query).count(),
     }
@@ -2277,7 +2277,7 @@ def _process_full_workbook(wb, academic_year):
             _preview_row('Pupils', row_idx, 'skipped', 'Missing pupil name.', 'Complete the Pupil column.')
             continue
         if not pupil:
-            pupil = Pupil(first_name=first_name, last_name=last_name, class_id=school_class.id, gender=normalize_gender(_norm(gender_value)) or '', school_id=school_id, is_demo=current_user.is_demo)
+            pupil = Pupil(first_name=first_name, last_name=last_name, class_id=school_class.id, gender=normalize_gender(_norm(gender_value)) or '', school_id=school_id, is_demo=is_demo_user())
             db.session.add(pupil)
             db.session.flush()
             pupil_by_id[pupil.id] = pupil
@@ -2925,8 +2925,7 @@ def export_interventions():
         flash('Select a school before exporting interventions.', 'warning')
         return redirect(url_for('admin.interventions', academic_year=academic_year))
     query = Intervention.query.join(Intervention.pupil).filter(
-        Intervention.academic_year == academic_year, Pupil.school_id == school_id,
-        Pupil.is_demo.is_(is_demo_user()), Intervention.is_demo.is_(is_demo_user()))
+        Intervention.academic_year == academic_year, Pupil.school_id == school_id)
     try:
         query = build_intervention_filters(query, year_group=request.args.get('year_group', ''),
             class_id=request.args.get('class_id', ''), subject=request.args.get('subject', ''),
@@ -2984,7 +2983,7 @@ def data_quality():
     issues.append({'issue': 'Duplicate pupil names in same class', 'count': len(duplicates), 'action_link': url_for('admin.pupils')})
     issues.append({'issue': 'Classes with no teacher', 'count': class_query.filter(SchoolClass.teacher_id.is_(None)).count(), 'action_link': url_for('admin.classes')})
 
-    teachers_no_class = school_scoped_query(User, User.query).filter_by(role='teacher', is_active=True, is_demo=is_demo_user()).outerjoin(SchoolClass, and_(SchoolClass.teacher_id == User.id, SchoolClass.is_active.is_(True))).filter(SchoolClass.id.is_(None)).count()
+    teachers_no_class = school_scoped_query(User, User.query).filter_by(role='teacher', is_active=True).outerjoin(SchoolClass, and_(SchoolClass.teacher_id == User.id, SchoolClass.is_active.is_(True))).filter(SchoolClass.id.is_(None)).count()
     issues.append({'issue': 'Teachers with no class', 'count': teachers_no_class, 'action_link': url_for('admin.users')})
 
     active_pupil_count = pupil_query.count()
@@ -3030,7 +3029,7 @@ def setup_checklist():
         return context_redirect
     school_id = current_school_id()
     classes_count = demo_filter_classes(SchoolClass.query.filter_by(is_active=True)).count()
-    teachers_count = school_scoped_query(User, User.query).filter_by(role='teacher', is_active=True, is_demo=is_demo_user()).count()
+    teachers_count = school_scoped_query(User, User.query).filter_by(role='teacher', is_active=True).count()
     assigned_teacher_count = demo_filter_classes(SchoolClass.query.filter(SchoolClass.teacher_id.is_not(None), SchoolClass.is_active.is_(True))).count()
     pupils_count = demo_filter_pupils(Pupil.query.filter_by(is_active=True)).count()
     settings_count = school_scoped_query(AssessmentSetting, AssessmentSetting.query).count()
@@ -3046,6 +3045,6 @@ def setup_checklist():
         {'label': 'Assessment settings completed', 'complete': settings_count > 0, 'link': url_for('admin.settings')},
         {'label': 'SEND/PP/LAPS/Service data checked', 'complete': send_quality_ok, 'link': url_for('admin.pupils')},
         {'label': 'Privacy/terms links active', 'complete': True, 'link': url_for('auth.login')},
-        {'label': 'Demo data not mixed with real school', 'complete': school is None or (school.is_demo == is_demo_user()), 'link': url_for('admin.pupils')},
+        {'label': 'School is not marked as a demo school', 'complete': school is None or not school.is_demo, 'link': url_for('admin.settings')},
     ]
     return render_template('admin/setup_checklist.html', items=items)
