@@ -114,3 +114,8 @@ CI (`.github/workflows/test.yml`) runs the full suite on every pull request.
 - Pages that loop over classes or pupils must not query per row: load results in one query and group in Python.
 - New school-data features need a test proving School A cannot see School B's data.
 - Audit important admin actions with `log_audit_event` (`app/utils.py`).
+- Never put pupil names or any other stored text inside inline JavaScript (`onclick="..."`, `onsubmit="..."`):
+  template escaping does not protect it there. For "are you sure?" buttons use `data-confirm="..."`
+  (handled in `app/static/js/app.js`).
+- The repository is public: never write a real password in code, scripts or docs. If a default password
+  is ever added for local development, also add it to `PUBLISHED_PASSWORDS` in `app/security.py`.

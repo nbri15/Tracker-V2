@@ -28,7 +28,7 @@ from app.models import (
 )
 from app.services.pupil_history import build_timeline, progress_table
 from app.services import build_academic_year_options, build_pupil_overview_data, format_progress_delta, get_selected_academic_year, progress_theme, summarize_gld_status
-from app.utils import demo_filter_classes, demo_filter_pupils, is_demo_user, log_audit_event, require_same_school, teacher_or_admin_required
+from app.utils import demo_filter_classes, demo_filter_pupils, is_demo_user, log_audit_event, require_same_school, safe_redirect_target, teacher_or_admin_required
 
 from . import pupils_bp
 
@@ -523,10 +523,8 @@ def _can_archive_pupil(pupil: Pupil) -> bool:
 
 
 def _redirect_to_pupil_source(pupil_id: int):
-    next_url = (request.form.get('next') or '').strip()
-    if next_url and next_url.startswith('/'):
-        return redirect(next_url)
-    return redirect(url_for('pupils.profile', pupil_id=pupil_id))
+    fallback = url_for('pupils.profile', pupil_id=pupil_id)
+    return redirect(safe_redirect_target(request.form.get('next'), fallback))
 
 
 def _term_rank(term: str) -> int:

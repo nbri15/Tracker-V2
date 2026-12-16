@@ -431,3 +431,8 @@ re-enable it there if the site is ever left untouched for that long.
 - Usernames are matched exactly (ignoring capitals); `%` and `_` are not wildcards.
 - CSV and Excel exports store text beginning with `=`, `+`, `-` or `@` as plain text, so it cannot run as a spreadsheet formula (CSV cells get a leading apostrophe).
 - `DEMO_MODE` shows demo logins on the sign-in page. Keep it off in production once real pupil data is in use; the app logs a warning if it is on.
+- In production, passwords that have ever appeared in this repository (old seed and setup defaults such as `admin123`, `teacher1234` and `demo123`) are refused at sign-in even if an old account still has one. Demo accounts can still use `demo123` while `DEMO_MODE` is on. The list is `PUBLISHED_PASSWORDS` in `app/security.py`. A school admin or teacher who is refused needs an administrator to reset their password.
+- If the executive (owner) account itself is refused: on Render set `BOOTSTRAP_ADMIN_USERNAME` to that username and `BOOTSTRAP_ADMIN_PASSWORD` to a new private password, then redeploy. On start-up the app replaces the password only if the account's current password is one of the published ones. Sign in, then delete both variables.
+- Deactivating or archiving a school signs its staff out straight away.
+- School admins manage teacher accounts. Other admin accounts (reset password, rename, deactivate, delete) are managed from the executive area.
+- Requests larger than 16 MB are refused before they are read (imports are limited to 5 MB).

@@ -5,14 +5,14 @@ import os
 import click
 from flask import Flask, redirect, render_template, request, url_for
 from flask_login import current_user
-from sqlalchemy import inspect, text
+from sqlalchemy import func, inspect, text
 
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import config_by_name
 from .extensions import csrf, db, login_manager, migrate
 from .services import display_band_short, format_subject_name, get_term_label, get_tracker_mode_label, get_writing_band_label, short_band_label
-from .security import PASSWORD_STAMP_SESSION_KEY, LoginThrottle, password_problem, password_stamp, stamp_user_id
+from .security import PASSWORD_STAMP_SESSION_KEY, LoginThrottle, has_published_password, password_problem, password_stamp, stamp_user_id
 from .services.gender import normalize_gender
 from .utils import current_school_id, is_demo_user
 
@@ -95,7 +95,15 @@ def register_blueprints(app: Flask) -> None:
 def load_user(user_id: str):
     from .models import User
 
-    return User.query.get(int(user_id))
+    user = User.query.get(int(user_id))
+    if user is None:
+        return None
+    # Deactivating or archiving a school signs out its staff straight away, not just at their next
+    # sign-in. (Deactivated users are already signed out because Flask-Login checks is_active.)
+    school = user.school
+    if not user.is_executive_admin and school is not None and (not school.is_active or school.is_archived):
+        return None
+    return user
 
 
 def register_error_handlers(app: Flask) -> None:
@@ -117,6 +125,10 @@ def register_error_handlers(app: Flask) -> None:
     @app.errorhandler(400)
     def bad_request(error):
         return render_template('errors/400.html'), 400
+
+    @app.errorhandler(413)
+    def too_large(error):
+        return render_template('errors/413.html'), 413
 
     @app.errorhandler(500)
     def internal_error(error):
@@ -284,11 +296,34 @@ def bootstrap_admin_from_env(app: Flask) -> None:
         if not inspector.has_table(User.__tablename__):
             return
 
+        problem = password_problem(password, username)
+
+        # Recovery path: production refuses passwords published in the code. If the named executive
+        # account still has one of those, replace it with BOOTSTRAP_ADMIN_PASSWORD so the owner can get
+        # back in (Render's free plan has no shell). Accounts with any other password are never touched.
+        named_executive = User.query.filter(
+            User.role == 'executive_admin',
+            func.lower(User.username) == username.lower(),
+        ).first()
+        if named_executive is not None:
+            if app.config.get('BLOCK_PUBLISHED_PASSWORDS') and has_published_password(named_executive):
+                if problem:
+                    app.logger.error('BOOTSTRAP_ADMIN_PASSWORD was not used: %s', problem)
+                    return
+                named_executive.set_password(password)
+                named_executive.require_password_change = False
+                db.session.commit()
+                app.logger.warning(
+                    'Replaced a publicly known password on executive account %s using BOOTSTRAP_ADMIN_PASSWORD. '
+                    'Remove BOOTSTRAP_ADMIN_USERNAME/BOOTSTRAP_ADMIN_PASSWORD from the environment now.',
+                    named_executive.username,
+                )
+            return
+
         existing_admin = User.query.filter(User.role.in_(['admin', 'executive_admin'])).first()
         if existing_admin:
             return
 
-        problem = password_problem(password, username)
         if problem:
             app.logger.error('BOOTSTRAP_ADMIN_PASSWORD was not used: %s', problem)
             return

@@ -16,6 +16,41 @@ _BANNED_FRAGMENTS = (
 )
 
 
+# Passwords that have appeared in this project's code or README at some point (old seed files, setup
+# scripts, demo logins). The repository is public, so anyone can read them. Production refuses to sign
+# anyone in with one of these, even if an old account still has it. The only exception is a demo account
+# using the demo password while DEMO_MODE is on, because the sign-in page shows that password on purpose.
+DEMO_PASSWORD = 'demo123'
+PUBLISHED_PASSWORDS = frozenset(
+    {'Owner123!', 'admin123', 'admin1234', 'teacher1234', 'password123', DEMO_PASSWORD}
+    | {f'teacher{year}' for year in range(1, 7)}
+)
+PUBLISHED_PASSWORD_MESSAGE = (
+    'That password appears in the public Class Compass code, so it can no longer be used to sign in. '
+    'Ask an administrator to set you a new password.'
+)
+
+
+def is_published_password(password: str | None) -> bool:
+    return (password or '') in PUBLISHED_PASSWORDS
+
+
+def published_password_blocked(user, password: str | None, *, block_enabled: bool, demo_mode: bool) -> bool:
+    """True when this sign-in uses a publicly known password and must be refused."""
+
+    if not block_enabled or not is_published_password(password):
+        return False
+    if demo_mode and getattr(user, 'is_demo', False) and password == DEMO_PASSWORD:
+        return False
+    return True
+
+
+def has_published_password(user) -> bool:
+    """Slow (one hash check per known password): only for rare admin tasks, never per request."""
+
+    return any(user.check_password(candidate) for candidate in sorted(PUBLISHED_PASSWORDS))
+
+
 def password_problem(password: str | None, username: str | None = None) -> str | None:
     """Return a plain-English reason the password is unacceptable, or None if it is fine."""
 
