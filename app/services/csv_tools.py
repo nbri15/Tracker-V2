@@ -31,7 +31,7 @@ from app.models import (
     FoundationResult,
     WritingResult,
 )
-from app.utils import current_school_id, school_scoped_query
+from app.utils import current_school_id, is_demo_user, school_scoped_query
 from .assessments import get_selected_current_academic_year
 from .setup import get_or_create_academic_year
 from .assessments import CsvImportError, WRITING_BAND_LABELS, build_class_overview_row, compute_subject_result_values, get_subject_setting, short_band_label
@@ -280,7 +280,7 @@ def _get_or_create_class(class_name: str, year_group: int, academic_year: str | 
         school_class.is_active = True
         db.session.add(school_class)
         return school_class, False
-    school_class = SchoolClass(name=class_name, year_group=year_group, school_id=school_id, is_active=True, is_demo=getattr(current_user, 'is_demo', False))
+    school_class = SchoolClass(name=class_name, year_group=year_group, school_id=school_id, is_active=True, is_demo=is_demo_user())
     db.session.add(school_class)
     db.session.flush()
     return school_class, True
@@ -524,7 +524,7 @@ def import_combined_results(rows: list[dict]) -> CsvImportSummary:
                     join_date=_parse_join_date(row),
                     school_id=school_class.school_id,
                     is_active=True,
-                    is_demo=getattr(current_user, 'is_demo', False),
+                    is_demo=is_demo_user(),
                 )
                 db.session.add(pupil)
                 db.session.flush()

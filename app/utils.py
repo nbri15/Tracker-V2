@@ -161,9 +161,14 @@ def get_year_group_class_for_user(user, year_group: int):
 
 
 def is_demo_user(user=None) -> bool:
+    """Whether the demo restrictions apply. Demo is a property of the school (the Demo tick on the
+    executive Schools page), so everyone in a school is treated the same way."""
     target_user = user if user is not None else current_user
     if not getattr(target_user, 'is_authenticated', False):
         return False
+    school = getattr(target_user, 'school', None)
+    if not getattr(target_user, 'is_executive_admin', False) and school is not None:
+        return bool(school.is_demo)
     if getattr(target_user, 'is_executive_admin', False):
         selected_school_id = current_school_id()
         if selected_school_id is None:
@@ -176,21 +181,27 @@ def is_demo_user(user=None) -> bool:
 
 
 def demo_filter_classes(query):
+    """Classes the current user may see: their school's classes (an executive sees the chosen school's).
+
+    The school is the boundary. Each row's own demo flag is not used to hide data, so every admin in a
+    school sees the same classes even if their accounts were set up at different times.
+    """
     if not getattr(current_user, 'is_authenticated', False):
         return query
     scoped = school_scoped_query(SchoolClass, query)
     if getattr(current_user, 'is_executive_admin', False) and current_school_id() is None:
         return scoped.filter(False)
-    return scoped.filter(SchoolClass.is_demo.is_(is_demo_user()))
+    return scoped
 
 
 def demo_filter_pupils(query):
+    """Pupils the current user may see: their school's pupils (see demo_filter_classes)."""
     if not getattr(current_user, 'is_authenticated', False):
         return query
     scoped = school_scoped_query(Pupil, query)
     if getattr(current_user, 'is_executive_admin', False) and current_school_id() is None:
         return scoped.filter(False)
-    return scoped.filter(Pupil.is_demo.is_(is_demo_user()))
+    return scoped
 
 
 def is_demo_mode_enabled() -> bool:
